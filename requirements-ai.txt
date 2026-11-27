@@ -1,0 +1,2 @@
+# Optional CPU model runtime, separate from the booking API environment.
+llama-cpp-python==0.3.38

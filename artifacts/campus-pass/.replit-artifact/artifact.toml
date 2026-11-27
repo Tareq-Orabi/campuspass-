@@ -1,0 +1,23 @@
+kind = "web"
+previewPath = "/"
+title = "Jeeny Campus Pass"
+description = "Independent Octagram hackathon prototype for recurring university commutes in Amman, with simulated student, driver and operations views."
+version = "1.0.0"
+id = "artifacts/campus-pass"
+router = "path"
+
+[[services]]
+name = "web"
+paths = ["/", "/api"]
+localPort = 18741
+
+[services.development]
+run = "python3 scripts/run-campus.py"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/campus-pass", "run", "build"]
+run = ["python3", "scripts/run-campus.py"]
+
+[services.env]
+PORT = "18741"
+BASE_PATH = "/"

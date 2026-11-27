@@ -1,0 +1,2803 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 1.0.0-demo
+  description: Simulated Campus Pass. Integer fils (1000/JOD), metres and seconds.
+    Offset timestamps, Asia/Amman service days. FastAPI owns validation.
+paths:
+  /simulation/dataset:
+    get:
+      tags:
+      - isolated-assignment-experiment
+      summary: Dataset
+      operationId: getSimulationDataset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationSnapshot'
+  /simulation/dataset/reset:
+    post:
+      tags:
+      - isolated-assignment-experiment
+      summary: Reset Dataset
+      operationId: resetSimulationDataset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperimentReset'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationSnapshot'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /simulation/snapshots:
+    post:
+      tags:
+      - isolated-assignment-experiment
+      summary: Create Snapshot
+      operationId: createSimulationSnapshot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulationInput'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationSnapshot'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /simulation/snapshots/{snapshot_id}:
+    get:
+      tags:
+      - isolated-assignment-experiment
+      summary: Get Snapshot
+      operationId: getSimulationSnapshot
+      parameters:
+      - name: snapshot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Snapshot Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationSnapshot'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /simulation/runs:
+    get:
+      tags:
+      - isolated-assignment-experiment
+      summary: Runs
+      operationId: listSimulationRuns
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SimulationRun'
+                type: array
+                title: Response Listsimulationruns
+    post:
+      tags:
+      - isolated-assignment-experiment
+      summary: Run
+      operationId: createSimulationRun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunInput'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationRun'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /simulation/runs/{run_id}:
+    get:
+      tags:
+      - isolated-assignment-experiment
+      summary: Get Run
+      operationId: getSimulationRun
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationRun'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/datasets/{dataset_id}:
+    get:
+      tags:
+      - operations
+      summary: Dataset
+      operationId: getOperationsDataset
+      parameters:
+      - name: dataset_id
+        in: path
+        required: true
+        schema:
+          enum:
+          - micro
+          - campus-week
+          type: string
+          title: Dataset Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/datasets/{dataset_id}/reset:
+    post:
+      tags:
+      - operations
+      summary: Reset
+      operationId: resetOperationsDataset
+      parameters:
+      - name: dataset_id
+        in: path
+        required: true
+        schema:
+          enum:
+          - micro
+          - campus-week
+          type: string
+          title: Dataset Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FixtureReset'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/datasets/{dataset_id}/drivers/{driver_id}:
+    patch:
+      tags:
+      - operations
+      summary: Availability
+      operationId: setFixtureAvailability
+      parameters:
+      - name: dataset_id
+        in: path
+        required: true
+        schema:
+          enum:
+          - micro
+          - campus-week
+          type: string
+          title: Dataset Id
+      - name: driver_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Driver Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Availability'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/analyses:
+    post:
+      tags:
+      - operations
+      summary: Analyze
+      operationId: startComparison
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetAction'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/analyses/{analysis_id}:
+    get:
+      tags:
+      - operations
+      summary: Status
+      operationId: getComparison
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Analysis Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/analyses/{analysis_id}/recommendation:
+    post:
+      tags:
+      - operations
+      summary: Save
+      operationId: saveRecommendation
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Analysis Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /operations/analyses/{analysis_id}/approve:
+    post:
+      tags:
+      - operations
+      summary: Approve
+      operationId: approveRecommendation
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Analysis Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /healthz:
+    get:
+      summary: Health
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /health:
+    get:
+      summary: Health
+      operationId: getHealth
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /demo:
+    get:
+      summary: Demo
+      operationId: getDemo
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+  /trips:
+    get:
+      summary: Trips
+      operationId: listTrips
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Trip'
+                type: array
+                title: Response Listtrips
+  /plans:
+    post:
+      summary: Create Plan
+      operationId: createPlan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /demo/clock:
+    patch:
+      summary: Update Clock
+      operationId: updateClock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClockInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /demo/reset:
+    post:
+      summary: Reset Demo
+      operationId: resetDemo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /pricing/fixture:
+    get:
+      summary: Pricing Fixture
+      operationId: getPricingFixture
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingFixture'
+  /trips/{trip_id}/actions:
+    post:
+      summary: Transition Trip
+      operationId: transitionTrip
+      parameters:
+      - name: trip_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Trip Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /demo/checkpoint:
+    post:
+      summary: Advance Checkpoint
+      operationId: advanceCheckpoint
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClockCheckpoint'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Analysis:
+      properties:
+        analysis_id:
+          type: string
+          title: Analysis Id
+        dataset_id:
+          type: string
+          enum:
+          - micro
+          - campus-week
+          title: Dataset Id
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        snapshot_version:
+          type: integer
+          title: Snapshot Version
+        settings_version:
+          type: integer
+          title: Settings Version
+        travel_matrix_version:
+          type: integer
+          title: Travel Matrix Version
+        input_hash:
+          type: string
+          title: Input Hash
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+          title: Status
+        mode:
+          type: string
+          enum:
+          - direct
+          - model
+          title: Mode
+          default: direct
+        note:
+          type: string
+          title: Note
+          default: ''
+        explanation:
+          type: string
+          title: Explanation
+          default: ''
+        trace:
+          items:
+            $ref: '#/components/schemas/ToolEvent'
+          type: array
+          title: Trace
+        baseline_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Baseline Id
+        optimized_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Optimized Id
+        comparison:
+          anyOf:
+          - $ref: '#/components/schemas/Comparison'
+          - type: 'null'
+        pricing:
+          anyOf:
+          - $ref: '#/components/schemas/PricingSummary'
+          - type: 'null'
+        recommendation:
+          anyOf:
+          - $ref: '#/components/schemas/Recommendation'
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - analysis_id
+      - dataset_id
+      - snapshot_id
+      - snapshot_version
+      - settings_version
+      - travel_matrix_version
+      - input_hash
+      - status
+      title: Analysis
+    Assignment:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        driver_id:
+          type: string
+          title: Driver Id
+        driver_name:
+          type: string
+          title: Driver Name
+        student_name:
+          type: string
+          title: Student Name
+        service_day:
+          type: string
+          title: Service Day
+        pickup_at:
+          type: string
+          title: Pickup At
+        end_at:
+          type: string
+          title: End At
+        predecessor_leg_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Predecessor Leg Id
+        pickup_origin:
+          type: string
+          title: Pickup Origin
+        pickup_distance_metres:
+          type: integer
+          title: Pickup Distance Metres
+        pickup_duration_seconds:
+          type: integer
+          title: Pickup Duration Seconds
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+        price:
+          $ref: '#/components/schemas/PriceBreakdown'
+        existing_daily_count:
+          type: integer
+          title: Existing Daily Count
+        daily_count_after:
+          type: integer
+          title: Daily Count After
+        personal_daily_cap:
+          type: integer
+          title: Personal Daily Cap
+        distribution_target:
+          type: integer
+          title: Distribution Target
+        above_target:
+          type: boolean
+          title: Above Target
+        above_target_benefit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Above Target Benefit
+        suitable_weekly_opportunities:
+          type: integer
+          title: Suitable Weekly Opportunities
+        continuity_preferred:
+          type: boolean
+          title: Continuity Preferred
+        decision_note:
+          type: string
+          title: Decision Note
+      additionalProperties: false
+      type: object
+      required:
+      - request_id
+      - driver_id
+      - driver_name
+      - student_name
+      - service_day
+      - pickup_at
+      - end_at
+      - predecessor_leg_id
+      - pickup_origin
+      - pickup_distance_metres
+      - pickup_duration_seconds
+      - pickup_cost_fils
+      - price
+      - existing_daily_count
+      - daily_count_after
+      - personal_daily_cap
+      - distribution_target
+      - above_target
+      - above_target_benefit
+      - suitable_weekly_opportunities
+      - continuity_preferred
+      - decision_note
+      title: Assignment
+    Availability:
+      properties:
+        available:
+          type: boolean
+          title: Available
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+      additionalProperties: false
+      type: object
+      required:
+      - available
+      - snapshot_id
+      title: Availability
+    BookedLeg:
+      properties:
+        trip_id:
+          type: string
+          title: Trip Id
+        student:
+          type: string
+          title: Student
+        driver_name:
+          type: string
+          title: Driver Name
+        fare_fils:
+          type: integer
+          title: Fare Fils
+        payout_fils:
+          type: integer
+          title: Payout Fils
+        pickup_at:
+          type: string
+          title: Pickup At
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - trip_id
+      - student
+      - driver_name
+      - fare_fils
+      - payout_fils
+      - pickup_at
+      - status
+      title: BookedLeg
+    ClockCheckpoint:
+      properties:
+        trip_id:
+          type: string
+          title: Trip Id
+        checkpoint:
+          type: string
+          enum:
+          - evening
+          - final
+          - dispatch
+          - completion
+          - replacement_cutoff
+          title: Checkpoint
+      additionalProperties: false
+      type: object
+      required:
+      - trip_id
+      - checkpoint
+      title: ClockCheckpoint
+    ClockInput:
+      properties:
+        now:
+          type: string
+          format: date-time
+          title: Now
+      additionalProperties: false
+      type: object
+      required:
+      - now
+      title: ClockInput
+    Comparison:
+      properties:
+        baseline:
+          $ref: '#/components/schemas/Metrics'
+        optimized:
+          $ref: '#/components/schemas/Metrics'
+        selected_run_id:
+          type: string
+          title: Selected Run Id
+        pickup_saving_fils:
+          type: integer
+          title: Pickup Saving Fils
+        explanation:
+          type: string
+          title: Explanation
+      type: object
+      required:
+      - baseline
+      - optimized
+      - selected_run_id
+      - pickup_saving_fils
+      - explanation
+      title: Comparison
+    CreditHold:
+      properties:
+        id:
+          type: string
+          title: Id
+        trip_id:
+          type: string
+          title: Trip Id
+        amount_fils:
+          type: integer
+          title: Amount Fils
+        status:
+          type: string
+          enum:
+          - open
+          - released
+          - captured
+          title: Status
+      type: object
+      required:
+      - id
+      - trip_id
+      - amount_fils
+      - status
+      title: CreditHold
+    DatasetAction:
+      properties:
+        dataset_id:
+          type: string
+          enum:
+          - micro
+          - campus-week
+          title: Dataset Id
+          default: micro
+        direct_only:
+          type: boolean
+          title: Direct Only
+          default: false
+      additionalProperties: false
+      type: object
+      title: DatasetAction
+    DaySchedule:
+      properties:
+        weekday:
+          type: integer
+          title: Weekday
+        pickup_time:
+          type: string
+          title: Pickup Time
+        arrival_time:
+          type: string
+          title: Arrival Time
+        return_time:
+          type: string
+          title: Return Time
+        return_arrival_time:
+          type: string
+          title: Return Arrival Time
+        directions:
+          items:
+            type: string
+            enum:
+            - outbound
+            - return
+          type: array
+          maxItems: 2
+          minItems: 1
+          title: Directions
+      additionalProperties: false
+      type: object
+      required:
+      - weekday
+      - pickup_time
+      - arrival_time
+      - return_time
+      - return_arrival_time
+      - directions
+      title: DaySchedule
+    DemoSettings:
+      properties:
+        demo_assumptions:
+          type: boolean
+          title: Demo Assumptions
+          default: true
+        commission_bps:
+          type: integer
+          title: Commission Bps
+          default: 1500
+        driver_operating_cost_fils:
+          type: integer
+          title: Driver Operating Cost Fils
+          default: 1200
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+          default: 400
+        platform_variable_cost_fils:
+          type: integer
+          title: Platform Variable Cost Fils
+          default: 200
+        campus_fare_fils:
+          type: integer
+          title: Campus Fare Fils
+          default: 4700
+        travel_to_pickup_seconds:
+          type: integer
+          title: Travel To Pickup Seconds
+          default: 600
+        dispatch_buffer_seconds:
+          type: integer
+          title: Dispatch Buffer Seconds
+          default: 300
+        final_response_window_seconds:
+          type: integer
+          title: Final Response Window Seconds
+          default: 1800
+        evening_open_hour:
+          type: integer
+          title: Evening Open Hour
+          default: 18
+        evening_deadline_hour:
+          type: integer
+          title: Evening Deadline Hour
+          default: 22
+        offer_valid_seconds:
+          type: integer
+          title: Offer Valid Seconds
+          default: 1800
+        minimum_driver_contribution_fils:
+          type: integer
+          title: Minimum Driver Contribution Fils
+          default: 2000
+        minimum_platform_contribution_fils:
+          type: integer
+          title: Minimum Platform Contribution Fils
+          default: 500
+        maximum_replacement_risk_bps:
+          type: integer
+          title: Maximum Replacement Risk Bps
+          default: 3000
+        late_cancellation_fees_enabled:
+          type: boolean
+          title: Late Cancellation Fees Enabled
+          default: false
+        additional_ai_cost_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Additional Ai Cost Fils
+        confirmation_policy:
+          type: string
+          title: Confirmation Policy
+          default: Student confirms the prior evening and can give the final response
+            before dispatch. The assigned driver may record the final check on their
+            behalf.
+      type: object
+      title: DemoSettings
+    DemoState:
+      properties:
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        snapshot_version:
+          type: integer
+          title: Snapshot Version
+        settings_version:
+          type: integer
+          title: Settings Version
+        travel_matrix_version:
+          type: integer
+          title: Travel Matrix Version
+        clock_now:
+          type: string
+          title: Clock Now
+        timezone:
+          type: string
+          title: Timezone
+        simulated:
+          type: boolean
+          title: Simulated
+        student:
+          $ref: '#/components/schemas/Student'
+        wallet_balance_fils:
+          type: integer
+          title: Wallet Balance Fils
+        wallet_entries:
+          items:
+            $ref: '#/components/schemas/WalletEntry'
+          type: array
+          title: Wallet Entries
+        trips:
+          items:
+            $ref: '#/components/schemas/Trip'
+          type: array
+          title: Trips
+        drivers:
+          items:
+            $ref: '#/components/schemas/Driver'
+          type: array
+          title: Drivers
+        plans:
+          items:
+            $ref: '#/components/schemas/Plan'
+          type: array
+          title: Plans
+        offers:
+          items:
+            $ref: '#/components/schemas/Offer'
+          type: array
+          title: Offers
+        events:
+          items:
+            $ref: '#/components/schemas/TripEvent'
+          type: array
+          title: Events
+        holds:
+          items:
+            $ref: '#/components/schemas/CreditHold'
+          type: array
+          title: Holds
+        driver_payouts:
+          items:
+            $ref: '#/components/schemas/DriverPayout'
+          type: array
+          title: Driver Payouts
+        settings:
+          $ref: '#/components/schemas/DemoSettings'
+        wallet_held_fils:
+          type: integer
+          title: Wallet Held Fils
+          default: 0
+        wallet_available_fils:
+          type: integer
+          title: Wallet Available Fils
+          default: 0
+        unused_credit_liability_fils:
+          type: integer
+          title: Unused Credit Liability Fils
+          default: 0
+        platform_balance_fils:
+          type: integer
+          title: Platform Balance Fils
+          default: 0
+        platform_contribution_fils:
+          type: integer
+          title: Platform Contribution Fils
+          default: 0
+        pricing_fixture:
+          anyOf:
+          - $ref: '#/components/schemas/PricingFixture'
+          - type: 'null'
+      type: object
+      required:
+      - snapshot_id
+      - snapshot_version
+      - settings_version
+      - travel_matrix_version
+      - clock_now
+      - timezone
+      - simulated
+      - student
+      - wallet_balance_fils
+      - wallet_entries
+      - trips
+      - drivers
+      - plans
+      title: DemoState
+    Driver:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        vehicle:
+          type: string
+          title: Vehicle
+        plate:
+          type: string
+          title: Plate
+        familiar:
+          type: boolean
+          title: Familiar
+        status:
+          type: string
+          title: Status
+        personal_daily_cap:
+          type: integer
+          title: Personal Daily Cap
+          default: 6
+        rating:
+          type: number
+          title: Rating
+        eligible:
+          type: boolean
+          title: Eligible
+          default: true
+        capacity:
+          type: integer
+          title: Capacity
+          default: 1
+        replacement_risk_bps:
+          type: integer
+          title: Replacement Risk Bps
+          default: 1000
+        payout_balance_fils:
+          type: integer
+          title: Payout Balance Fils
+          default: 0
+      type: object
+      required:
+      - id
+      - name
+      - vehicle
+      - plate
+      - familiar
+      - status
+      - rating
+      title: Driver
+    DriverImpact:
+      properties:
+        driver_id:
+          type: string
+          title: Driver Id
+        driver_name:
+          type: string
+          title: Driver Name
+        assigned_legs:
+          type: integer
+          title: Assigned Legs
+        pickup_distance_metres:
+          type: integer
+          title: Pickup Distance Metres
+        pickup_duration_seconds:
+          type: integer
+          title: Pickup Duration Seconds
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+        payout_fils:
+          type: integer
+          title: Payout Fils
+        driver_contribution_fils:
+          type: integer
+          title: Driver Contribution Fils
+        suitable_weekly_opportunities:
+          type: integer
+          title: Suitable Weekly Opportunities
+        above_target_assignments:
+          type: integer
+          title: Above Target Assignments
+      additionalProperties: false
+      type: object
+      required:
+      - driver_id
+      - driver_name
+      - assigned_legs
+      - pickup_distance_metres
+      - pickup_duration_seconds
+      - pickup_cost_fils
+      - payout_fils
+      - driver_contribution_fils
+      - suitable_weekly_opportunities
+      - above_target_assignments
+      title: DriverImpact
+    DriverPayout:
+      properties:
+        id:
+          type: string
+          title: Id
+        trip_id:
+          type: string
+          title: Trip Id
+        driver_id:
+          type: string
+          title: Driver Id
+        amount_fils:
+          type: integer
+          title: Amount Fils
+        created_at:
+          type: string
+          title: Created At
+        debit_id:
+          type: string
+          title: Debit Id
+        effect_key:
+          type: string
+          title: Effect Key
+      type: object
+      required:
+      - id
+      - trip_id
+      - driver_id
+      - amount_fils
+      - created_at
+      - debit_id
+      - effect_key
+      title: DriverPayout
+    DriverStatus:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        available:
+          type: boolean
+          title: Available
+      type: object
+      required:
+      - id
+      - name
+      - available
+      title: DriverStatus
+    ExperimentReset:
+      properties:
+        confirm:
+          type: string
+          const: RESET_EXPERIMENT
+          title: Confirm
+        extra_pickup_tolerance_seconds:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Extra Pickup Tolerance Seconds
+          default: 120
+        three_hour_gap_comparison:
+          type: boolean
+          title: Three Hour Gap Comparison
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - confirm
+      title: ExperimentReset
+    FixtureReset:
+      properties:
+        confirm:
+          type: string
+          const: RESET_FIXTURE
+          title: Confirm
+      additionalProperties: false
+      type: object
+      required:
+      - confirm
+      title: FixtureReset
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthStatus:
+      properties:
+        status:
+          type: string
+          title: Status
+        database:
+          type: string
+          title: Database
+        simulated:
+          type: boolean
+          title: Simulated
+      type: object
+      required:
+      - status
+      - database
+      - simulated
+      title: HealthStatus
+    Metrics:
+      properties:
+        requested:
+          type: integer
+          title: Requested
+        served:
+          type: integer
+          title: Served
+        unserved:
+          type: integer
+          title: Unserved
+        on_time:
+          type: integer
+          title: On Time
+        preferred_eligible_legs:
+          type: integer
+          title: Preferred Eligible Legs
+        preferred_matches:
+          type: integer
+          title: Preferred Matches
+        pickup_metres:
+          type: integer
+          title: Pickup Metres
+        pickup_seconds:
+          type: integer
+          title: Pickup Seconds
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+        driver_contribution_fils:
+          type: integer
+          title: Driver Contribution Fils
+        platform_contribution_fils:
+          type: integer
+          title: Platform Contribution Fils
+      type: object
+      required:
+      - requested
+      - served
+      - unserved
+      - on_time
+      - preferred_eligible_legs
+      - preferred_matches
+      - pickup_metres
+      - pickup_seconds
+      - pickup_cost_fils
+      - driver_contribution_fils
+      - platform_contribution_fils
+      title: Metrics
+    Offer:
+      properties:
+        id:
+          type: string
+          title: Id
+        trip_id:
+          type: string
+          title: Trip Id
+        proposed_driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Proposed Driver Id
+        price:
+          $ref: '#/components/schemas/PriceBreakdown'
+        expires_at:
+          type: string
+          title: Expires At
+        student_accepted_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Student Accepted At
+        driver_accepted_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Driver Accepted At
+        status:
+          type: string
+          title: Status
+          default: offered
+        replacement:
+          type: boolean
+          title: Replacement
+          default: false
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - id
+      - trip_id
+      - proposed_driver_id
+      - price
+      - expires_at
+      title: Offer
+    Opportunity:
+      properties:
+        leg_id:
+          type: string
+          title: Leg Id
+        driver_id:
+          type: string
+          title: Driver Id
+        service_day:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          title: Service Day
+        suitable:
+          type: boolean
+          title: Suitable
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - leg_id
+      - driver_id
+      - service_day
+      title: Opportunity
+    Plan:
+      properties:
+        directions:
+          items:
+            type: string
+            enum:
+            - outbound
+            - return
+          type: array
+          maxItems: 2
+          minItems: 1
+          title: Directions
+        day_schedules:
+          items:
+            $ref: '#/components/schemas/DaySchedule'
+          type: array
+          maxItems: 5
+          title: Day Schedules
+        home:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Home
+        mode:
+          type: string
+          enum:
+          - standard
+          - flex
+          title: Mode
+        service_days:
+          items:
+            type: integer
+          type: array
+          maxItems: 7
+          minItems: 1
+          title: Service Days
+        pickup_time:
+          type: string
+          title: Pickup Time
+        arrival_time:
+          type: string
+          title: Arrival Time
+        return_time:
+          type: string
+          title: Return Time
+        return_arrival_time:
+          type: string
+          title: Return Arrival Time
+        flex_minutes:
+          type: integer
+          maximum: 20.0
+          minimum: 10.0
+          title: Flex Minutes
+        flex_accepted:
+          type: boolean
+          title: Flex Accepted
+        prefer_familiar_driver:
+          type: boolean
+          title: Prefer Familiar Driver
+        id:
+          type: string
+          title: Id
+        student_id:
+          type: string
+          title: Student Id
+      additionalProperties: false
+      type: object
+      required:
+      - home
+      - mode
+      - service_days
+      - pickup_time
+      - arrival_time
+      - return_time
+      - return_arrival_time
+      - flex_minutes
+      - flex_accepted
+      - prefer_familiar_driver
+      - id
+      - student_id
+      title: Plan
+    PlanInput:
+      properties:
+        directions:
+          items:
+            type: string
+            enum:
+            - outbound
+            - return
+          type: array
+          maxItems: 2
+          minItems: 1
+          title: Directions
+        day_schedules:
+          items:
+            $ref: '#/components/schemas/DaySchedule'
+          type: array
+          maxItems: 5
+          title: Day Schedules
+        home:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Home
+        mode:
+          type: string
+          enum:
+          - standard
+          - flex
+          title: Mode
+        service_days:
+          items:
+            type: integer
+          type: array
+          maxItems: 7
+          minItems: 1
+          title: Service Days
+        pickup_time:
+          type: string
+          title: Pickup Time
+        arrival_time:
+          type: string
+          title: Arrival Time
+        return_time:
+          type: string
+          title: Return Time
+        return_arrival_time:
+          type: string
+          title: Return Arrival Time
+        flex_minutes:
+          type: integer
+          maximum: 20.0
+          minimum: 10.0
+          title: Flex Minutes
+        flex_accepted:
+          type: boolean
+          title: Flex Accepted
+        prefer_familiar_driver:
+          type: boolean
+          title: Prefer Familiar Driver
+      additionalProperties: false
+      type: object
+      required:
+      - home
+      - mode
+      - service_days
+      - pickup_time
+      - arrival_time
+      - return_time
+      - return_arrival_time
+      - flex_minutes
+      - flex_accepted
+      - prefer_familiar_driver
+      title: PlanInput
+    PriceBreakdown:
+      properties:
+        fare_fils:
+          type: integer
+          title: Fare Fils
+        commission_bps:
+          type: integer
+          title: Commission Bps
+        driver_operating_cost_fils:
+          type: integer
+          title: Driver Operating Cost Fils
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+        platform_variable_cost_fils:
+          type: integer
+          title: Platform Variable Cost Fils
+        fee_fils:
+          type: integer
+          title: Fee Fils
+        payout_fils:
+          type: integer
+          title: Payout Fils
+        driver_contribution_fils:
+          type: integer
+          title: Driver Contribution Fils
+        platform_contribution_before_ai_fils:
+          type: integer
+          title: Platform Contribution Before Ai Fils
+        additional_ai_cost_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Additional Ai Cost Fils
+      type: object
+      required:
+      - fare_fils
+      - commission_bps
+      - driver_operating_cost_fils
+      - pickup_cost_fils
+      - platform_variable_cost_fils
+      - fee_fils
+      - payout_fils
+      - driver_contribution_fils
+      - platform_contribution_before_ai_fils
+      - additional_ai_cost_fils
+      title: PriceBreakdown
+    PricingFixture:
+      properties:
+        reference:
+          $ref: '#/components/schemas/PriceBreakdown'
+        campus:
+          $ref: '#/components/schemas/PriceBreakdown'
+        verified:
+          type: boolean
+          title: Verified
+      type: object
+      required:
+      - reference
+      - campus
+      - verified
+      title: PricingFixture
+    PricingSummary:
+      properties:
+        reference_fare_fils:
+          type: integer
+          title: Reference Fare Fils
+          default: 5000
+        campus_fare_fils:
+          type: integer
+          title: Campus Fare Fils
+          default: 4700
+        commission_bps:
+          type: integer
+          title: Commission Bps
+          default: 1500
+        savings_pct:
+          type: number
+          title: Savings Pct
+        driver_gain_pct:
+          type: number
+          title: Driver Gain Pct
+        required_growth_pct:
+          type: number
+          title: Required Growth Pct
+        prior_rides:
+          type: integer
+          title: Prior Rides
+        required_rides:
+          type: integer
+          title: Required Rides
+        before_platform_fils:
+          type: integer
+          title: Before Platform Fils
+        after_platform_fils:
+          type: integer
+          title: After Platform Fils
+        additional_ai_cost_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Additional Ai Cost Fils
+      type: object
+      required:
+      - savings_pct
+      - driver_gain_pct
+      - required_growth_pct
+      - prior_rides
+      - required_rides
+      - before_platform_fils
+      - after_platform_fils
+      title: PricingSummary
+    Recommendation:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          title: Status
+        run_id:
+          type: string
+          title: Run Id
+        booked_count:
+          type: integer
+          title: Booked Count
+          default: 0
+        held_fils:
+          type: integer
+          title: Held Fils
+          default: 0
+      type: object
+      required:
+      - id
+      - status
+      - run_id
+      title: Recommendation
+    ResetInput:
+      properties:
+        confirm:
+          type: string
+          const: RESET_DEMO
+          title: Confirm
+      additionalProperties: false
+      type: object
+      required:
+      - confirm
+      title: ResetInput
+    RunInput:
+      properties:
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        method:
+          type: string
+          enum:
+          - baseline
+          - optimized
+          title: Method
+        time_limit_seconds:
+          type: number
+          maximum: 10.0
+          minimum: 0.1
+          title: Time Limit Seconds
+          default: 3
+      additionalProperties: false
+      type: object
+      required:
+      - snapshot_id
+      - method
+      title: RunInput
+    RunTotals:
+      properties:
+        served_requests:
+          type: integer
+          title: Served Requests
+        unserved_requests:
+          type: integer
+          title: Unserved Requests
+        pickup_distance_metres:
+          type: integer
+          title: Pickup Distance Metres
+        pickup_duration_seconds:
+          type: integer
+          title: Pickup Duration Seconds
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+        fares_fils:
+          type: integer
+          title: Fares Fils
+        payouts_fils:
+          type: integer
+          title: Payouts Fils
+        driver_contribution_fils:
+          type: integer
+          title: Driver Contribution Fils
+        platform_contribution_before_ai_fils:
+          type: integer
+          title: Platform Contribution Before Ai Fils
+        additional_ai_cost_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Additional Ai Cost Fils
+      additionalProperties: false
+      type: object
+      required:
+      - served_requests
+      - unserved_requests
+      - pickup_distance_metres
+      - pickup_duration_seconds
+      - pickup_cost_fils
+      - fares_fils
+      - payouts_fils
+      - driver_contribution_fils
+      - platform_contribution_before_ai_fils
+      title: RunTotals
+    SimCommitment:
+      properties:
+        leg_id:
+          type: string
+          title: Leg Id
+        driver_id:
+          type: string
+          title: Driver Id
+        origin:
+          type: string
+          title: Origin
+        destination:
+          type: string
+          title: Destination
+        pickup_at:
+          type: string
+          format: date-time
+          title: Pickup At
+        end_at:
+          type: string
+          format: date-time
+          title: End At
+        status:
+          type: string
+          enum:
+          - completed
+          - active
+          - hold
+          title: Status
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Expires At
+      additionalProperties: false
+      type: object
+      required:
+      - leg_id
+      - driver_id
+      - origin
+      - destination
+      - pickup_at
+      - end_at
+      - status
+      title: SimCommitment
+    SimDriver:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        location:
+          type: string
+          title: Location
+        available_from:
+          type: string
+          format: date-time
+          title: Available From
+        available_until:
+          type: string
+          format: date-time
+          title: Available Until
+        personal_daily_cap:
+          type: integer
+          maximum: 24.0
+          minimum: 1.0
+          title: Personal Daily Cap
+          default: 6
+        cap_accepted:
+          type: boolean
+          title: Cap Accepted
+          default: true
+        eligible:
+          type: boolean
+          title: Eligible
+          default: true
+        status:
+          type: string
+          title: Status
+          default: available
+        capacity:
+          type: integer
+          maximum: 8.0
+          minimum: 0.0
+          title: Capacity
+          default: 1
+        replacement_risk_bps:
+          type: integer
+          maximum: 10000.0
+          minimum: 0.0
+          title: Replacement Risk Bps
+          default: 1000
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - name
+      - location
+      - available_from
+      - available_until
+      title: SimDriver
+    SimPay:
+      properties:
+        driver_id:
+          type: string
+          title: Driver Id
+        request_id:
+          type: string
+          title: Request Id
+        accepted_payout_fils:
+          type: integer
+          minimum: 0.0
+          title: Accepted Payout Fils
+      additionalProperties: false
+      type: object
+      required:
+      - driver_id
+      - request_id
+      - accepted_payout_fils
+      title: SimPay
+    SimPolicy:
+      properties:
+        demo_assumptions:
+          type: boolean
+          title: Demo Assumptions
+          default: true
+        commission_bps:
+          type: integer
+          maximum: 10000.0
+          minimum: 0.0
+          title: Commission Bps
+          default: 1500
+        driver_operating_cost_fils:
+          type: integer
+          minimum: 0.0
+          title: Driver Operating Cost Fils
+          default: 1200
+        pickup_cost_fils:
+          type: integer
+          title: Pickup Cost Fils
+          default: 400
+        platform_variable_cost_fils:
+          type: integer
+          minimum: 0.0
+          title: Platform Variable Cost Fils
+          default: 200
+        campus_fare_fils:
+          type: integer
+          title: Campus Fare Fils
+          default: 4700
+        travel_to_pickup_seconds:
+          type: integer
+          title: Travel To Pickup Seconds
+          default: 600
+        dispatch_buffer_seconds:
+          type: integer
+          maximum: 3600.0
+          minimum: 0.0
+          title: Dispatch Buffer Seconds
+          default: 300
+        final_response_window_seconds:
+          type: integer
+          title: Final Response Window Seconds
+          default: 1800
+        evening_open_hour:
+          type: integer
+          title: Evening Open Hour
+          default: 18
+        evening_deadline_hour:
+          type: integer
+          title: Evening Deadline Hour
+          default: 22
+        offer_valid_seconds:
+          type: integer
+          title: Offer Valid Seconds
+          default: 1800
+        minimum_driver_contribution_fils:
+          type: integer
+          minimum: 0.0
+          title: Minimum Driver Contribution Fils
+          default: 2000
+        minimum_platform_contribution_fils:
+          type: integer
+          minimum: 0.0
+          title: Minimum Platform Contribution Fils
+          default: 500
+        maximum_replacement_risk_bps:
+          type: integer
+          maximum: 10000.0
+          minimum: 0.0
+          title: Maximum Replacement Risk Bps
+          default: 3000
+        late_cancellation_fees_enabled:
+          type: boolean
+          title: Late Cancellation Fees Enabled
+          default: false
+        additional_ai_cost_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Additional Ai Cost Fils
+        confirmation_policy:
+          type: string
+          title: Confirmation Policy
+          default: Student confirms the prior evening and can give the final response
+            before dispatch. The assigned driver may record the final check on their
+            behalf.
+        pickup_cost_fils_per_km:
+          type: integer
+          maximum: 10000.0
+          minimum: 0.0
+          title: Pickup Cost Fils Per Km
+          default: 80
+        extra_pickup_tolerance_seconds:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Extra Pickup Tolerance Seconds
+          default: 120
+        three_hour_gap_comparison:
+          type: boolean
+          title: Three Hour Gap Comparison
+          default: false
+        opportunity_week_starts:
+          type: string
+          title: Opportunity Week Starts
+          default: Sunday in Asia/Amman
+      type: object
+      title: SimPolicy
+    SimRequest:
+      properties:
+        id:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Id
+        order:
+          type: integer
+          minimum: 0.0
+          title: Order
+        student_name:
+          type: string
+          title: Student Name
+        origin:
+          type: string
+          title: Origin
+        destination:
+          type: string
+          title: Destination
+        pickup_at:
+          type: string
+          format: date-time
+          title: Pickup At
+        pickup_window_end:
+          type: string
+          format: date-time
+          title: Pickup Window End
+        arrival_deadline:
+          type: string
+          format: date-time
+          title: Arrival Deadline
+        duration_seconds:
+          type: integer
+          maximum: 86400.0
+          exclusiveMinimum: 0.0
+          title: Duration Seconds
+        ride_distance_metres:
+          type: integer
+          minimum: 0.0
+          title: Ride Distance Metres
+        mode:
+          type: string
+          enum:
+          - standard
+          - flex
+          title: Mode
+          default: standard
+        flex_accepted:
+          type: boolean
+          title: Flex Accepted
+          default: false
+        fare_fils:
+          type: integer
+          minimum: 0.0
+          title: Fare Fils
+          default: 4700
+        preferred_driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preferred Driver Id
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - order
+      - student_name
+      - origin
+      - destination
+      - pickup_at
+      - pickup_window_end
+      - arrival_deadline
+      - duration_seconds
+      - ride_distance_metres
+      title: SimRequest
+    SimulationInput:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          title: Name
+          default: Assignment micro fixture
+        simulated_now:
+          type: string
+          format: date-time
+          title: Simulated Now
+        requests:
+          items:
+            $ref: '#/components/schemas/SimRequest'
+          type: array
+          maxItems: 300
+          title: Requests
+        drivers:
+          items:
+            $ref: '#/components/schemas/SimDriver'
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Drivers
+        accepted_pay:
+          items:
+            $ref: '#/components/schemas/SimPay'
+          type: array
+          maxItems: 3600
+          title: Accepted Pay
+        travel_matrix:
+          items:
+            $ref: '#/components/schemas/TravelEdge'
+          type: array
+          maxItems: 2000
+          title: Travel Matrix
+        commitments:
+          items:
+            $ref: '#/components/schemas/SimCommitment'
+          type: array
+          maxItems: 500
+          title: Commitments
+        opportunities:
+          items:
+            $ref: '#/components/schemas/Opportunity'
+          type: array
+          maxItems: 1000
+          title: Opportunities
+        settings:
+          $ref: '#/components/schemas/SimPolicy'
+      additionalProperties: false
+      type: object
+      required:
+      - simulated_now
+      - requests
+      - drivers
+      - accepted_pay
+      - travel_matrix
+      title: SimulationInput
+    SimulationRun:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        analysis_id:
+          type: string
+          title: Analysis Id
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        snapshot_version:
+          type: integer
+          title: Snapshot Version
+        settings_version:
+          type: integer
+          title: Settings Version
+        travel_matrix_version:
+          type: integer
+          title: Travel Matrix Version
+        input_hash:
+          type: string
+          title: Input Hash
+        method:
+          type: string
+          title: Method
+        status:
+          type: string
+          title: Status
+        solver_status:
+          type: string
+          title: Solver Status
+        elapsed_seconds:
+          type: number
+          title: Elapsed Seconds
+        time_limit_seconds:
+          type: number
+          title: Time Limit Seconds
+        simulated:
+          type: boolean
+          title: Simulated
+          default: true
+        live_bookings_unchanged:
+          type: boolean
+          title: Live Bookings Unchanged
+          default: true
+        assignments:
+          items:
+            $ref: '#/components/schemas/Assignment'
+          type: array
+          title: Assignments
+        unserved:
+          items:
+            $ref: '#/components/schemas/Unserved'
+          type: array
+          title: Unserved
+        totals:
+          $ref: '#/components/schemas/RunTotals'
+        per_driver_impact:
+          items:
+            $ref: '#/components/schemas/DriverImpact'
+          type: array
+          title: Per Driver Impact
+        policy_notes:
+          items:
+            type: string
+          type: array
+          title: Policy Notes
+      additionalProperties: false
+      type: object
+      required:
+      - run_id
+      - analysis_id
+      - snapshot_id
+      - snapshot_version
+      - settings_version
+      - travel_matrix_version
+      - input_hash
+      - method
+      - status
+      - solver_status
+      - elapsed_seconds
+      - time_limit_seconds
+      - assignments
+      - unserved
+      - totals
+      - per_driver_impact
+      - policy_notes
+      title: SimulationRun
+    SimulationSnapshot:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          title: Name
+          default: Assignment micro fixture
+        simulated_now:
+          type: string
+          format: date-time
+          title: Simulated Now
+        requests:
+          items:
+            $ref: '#/components/schemas/SimRequest'
+          type: array
+          maxItems: 300
+          title: Requests
+        drivers:
+          items:
+            $ref: '#/components/schemas/SimDriver'
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Drivers
+        accepted_pay:
+          items:
+            $ref: '#/components/schemas/SimPay'
+          type: array
+          maxItems: 3600
+          title: Accepted Pay
+        travel_matrix:
+          items:
+            $ref: '#/components/schemas/TravelEdge'
+          type: array
+          maxItems: 2000
+          title: Travel Matrix
+        commitments:
+          items:
+            $ref: '#/components/schemas/SimCommitment'
+          type: array
+          maxItems: 500
+          title: Commitments
+        opportunities:
+          items:
+            $ref: '#/components/schemas/Opportunity'
+          type: array
+          maxItems: 1000
+          title: Opportunities
+        settings:
+          $ref: '#/components/schemas/SimPolicy'
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        snapshot_version:
+          type: integer
+          title: Snapshot Version
+        settings_version:
+          type: integer
+          title: Settings Version
+        travel_matrix_version:
+          type: integer
+          title: Travel Matrix Version
+        dataset_id:
+          type: string
+          title: Dataset Id
+        input_hash:
+          type: string
+          title: Input Hash
+        immutable:
+          type: boolean
+          title: Immutable
+          default: true
+        simulated:
+          type: boolean
+          title: Simulated
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - simulated_now
+      - requests
+      - drivers
+      - accepted_pay
+      - travel_matrix
+      - snapshot_id
+      - snapshot_version
+      - settings_version
+      - travel_matrix_version
+      - dataset_id
+      - input_hash
+      title: SimulationSnapshot
+    Student:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        university:
+          type: string
+          title: University
+        home:
+          type: string
+          title: Home
+      type: object
+      required:
+      - id
+      - name
+      - university
+      - home
+      title: Student
+    ToolEvent:
+      properties:
+        name:
+          type: string
+          enum:
+          - get_operational_snapshot
+          - evaluate_current_plan
+          - simulate_plan
+          - evaluate_economics
+          - compare_scenarios
+          - save_recommendation
+          title: Name
+        outcome:
+          type: string
+          title: Outcome
+      type: object
+      required:
+      - name
+      - outcome
+      title: ToolEvent
+    TravelEdge:
+      properties:
+        origin:
+          type: string
+          title: Origin
+        destination:
+          type: string
+          title: Destination
+        metres:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Metres
+        seconds:
+          type: integer
+          maximum: 86400.0
+          minimum: 0.0
+          title: Seconds
+      additionalProperties: false
+      type: object
+      required:
+      - origin
+      - destination
+      - metres
+      - seconds
+      title: TravelEdge
+    Trip:
+      properties:
+        id:
+          type: string
+          title: Id
+        plan_id:
+          type: string
+          title: Plan Id
+        student_id:
+          type: string
+          title: Student Id
+        direction:
+          type: string
+          enum:
+          - outbound
+          - return
+          title: Direction
+        origin:
+          type: string
+          title: Origin
+        destination:
+          type: string
+          title: Destination
+        service_day:
+          type: string
+          title: Service Day
+        pickup_at:
+          type: string
+          title: Pickup At
+        pickup_window_end:
+          type: string
+          title: Pickup Window End
+        arrival_deadline:
+          type: string
+          title: Arrival Deadline
+        mode:
+          type: string
+          enum:
+          - standard
+          - flex
+          title: Mode
+        status:
+          type: string
+          title: Status
+        fare_fils:
+          type: integer
+          title: Fare Fils
+        distance_metres:
+          type: integer
+          title: Distance Metres
+        duration_seconds:
+          type: integer
+          title: Duration Seconds
+        preferred_driver_id:
+          type: string
+          title: Preferred Driver Id
+        driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Driver Id
+        offer_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Offer Id
+        evening_confirmed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Evening Confirmed At
+        final_confirmed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Final Confirmed At
+        final_confirmed_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Final Confirmed By
+        dispatched_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dispatched At
+        completed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed At
+        cancelled_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cancelled At
+        evening_opens_at:
+          type: string
+          title: Evening Opens At
+          default: ''
+        evening_deadline:
+          type: string
+          title: Evening Deadline
+          default: ''
+        final_opens_at:
+          type: string
+          title: Final Opens At
+          default: ''
+        final_deadline:
+          type: string
+          title: Final Deadline
+          default: ''
+        dispatch_at:
+          type: string
+          title: Dispatch At
+          default: ''
+        dispatch_deadline:
+          type: string
+          title: Dispatch Deadline
+          default: ''
+        completion_at:
+          type: string
+          title: Completion At
+          default: ''
+        completing_driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completing Driver Id
+        withdrawn_driver_ids:
+          items:
+            type: string
+          type: array
+          title: Withdrawn Driver Ids
+      type: object
+      required:
+      - id
+      - plan_id
+      - student_id
+      - direction
+      - origin
+      - destination
+      - service_day
+      - pickup_at
+      - pickup_window_end
+      - arrival_deadline
+      - mode
+      - status
+      - fare_fils
+      - distance_metres
+      - duration_seconds
+      - preferred_driver_id
+      - driver_id
+      - offer_id
+      title: Trip
+    TripAction:
+      properties:
+        action:
+          type: string
+          enum:
+          - quote
+          - accept_price
+          - accept_payout
+          - activate
+          - evening_confirm
+          - final_confirm
+          - student_final_confirm
+          - decline
+          - dispatch
+          - complete
+          - cancel
+          - withdraw
+          - resolve_replacement
+          - refund
+          title: Action
+        request_key:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Request Key
+        offer_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Offer Id
+        driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Driver Id
+        accepted_amount_fils:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Accepted Amount Fils
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - action
+      - request_key
+      title: TripAction
+    TripEvent:
+      properties:
+        id:
+          type: string
+          title: Id
+        trip_id:
+          type: string
+          title: Trip Id
+        simulated_at:
+          type: string
+          title: Simulated At
+        action:
+          type: string
+          title: Action
+        message:
+          type: string
+          title: Message
+        driver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Driver Id
+      type: object
+      required:
+      - id
+      - trip_id
+      - simulated_at
+      - action
+      - message
+      title: TripEvent
+    Unserved:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        reasons:
+          items:
+            type: string
+          type: array
+          title: Reasons
+      additionalProperties: false
+      type: object
+      required:
+      - request_id
+      - reasons
+      title: Unserved
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WalletEntry:
+      properties:
+        id:
+          type: string
+          title: Id
+        student_id:
+          type: string
+          title: Student Id
+        amount_fils:
+          type: integer
+          title: Amount Fils
+        kind:
+          type: string
+          title: Kind
+        created_at:
+          type: string
+          title: Created At
+        trip_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trip Id
+        held_delta_fils:
+          type: integer
+          title: Held Delta Fils
+          default: 0
+        original_debit_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Original Debit Id
+        effect_key:
+          type: string
+          title: Effect Key
+          default: ''
+      type: object
+      required:
+      - id
+      - student_id
+      - amount_fils
+      - kind
+      - created_at
+      - trip_id
+      title: WalletEntry
+    WorkspaceView:
+      properties:
+        dataset_id:
+          type: string
+          enum:
+          - micro
+          - campus-week
+          title: Dataset Id
+        name:
+          type: string
+          title: Name
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        snapshot_version:
+          type: integer
+          title: Snapshot Version
+        requested:
+          type: integer
+          title: Requested
+        drivers:
+          items:
+            $ref: '#/components/schemas/DriverStatus'
+          type: array
+          title: Drivers
+        booked:
+          items:
+            $ref: '#/components/schemas/BookedLeg'
+          type: array
+          title: Booked
+        held_fils:
+          type: integer
+          title: Held Fils
+        available_credit_fils:
+          type: integer
+          title: Available Credit Fils
+        latest_analysis_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Latest Analysis Id
+      type: object
+      required:
+      - dataset_id
+      - name
+      - snapshot_id
+      - snapshot_version
+      - requested
+      - drivers
+      - booked
+      - held_fils
+      - available_credit_fils
+      title: WorkspaceView
+servers:
+- url: /api

@@ -1,0 +1,24 @@
+run = "python3 scripts/run-campus.py"
+entrypoint = "scripts/run-campus.py"
+modules = ["nodejs-24", "python-3.12", "postgresql-16"]
+
+[deployment]
+router = "application"
+deploymentTarget = "autoscale"
+run = ["python3", "scripts/run-campus.py"]
+
+[[ports]]
+localPort = 18741
+externalPort = 80
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
+
+[nix]
+channel = "stable-25_05"
+packages = ["libyaml", "postgresql"]

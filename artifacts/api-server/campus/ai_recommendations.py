@@ -1,0 +1,117 @@
+"""Read-only local LLM recommendations. Booking constraints remain authoritative."""
+import hashlib
+import json
+import os
+import threading
+import time
+from urllib.request import Request, urlopen
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field
+from .auth import Strict, verified_user
+from .database import connect
+from . import live, returns
+
+router = APIRouter(prefix='/api/ai', tags=['AI ride recommendations'])
+MODEL = 'Qwen3-0.6B-Q4_K_M'
+lock = threading.Lock()
+cache = {}
+
+class Recommendation(Strict):
+    requestId: str | None = Field(default=None, max_length=120)
+    example: bool = False
+    priority: Literal['balanced','cheapest','fastest'] = 'balanced'
+    maxWait: int = Field(default=90, ge=0, le=180, strict=True)
+    budget: int = Field(default=10000, gt=0, le=100000, strict=True)
+
+
+def examples():
+    return [dict(id='example-private',mode='PRIVATE',pickup='2026-12-06T12:00:00+03:00',arrival='2026-12-06T12:27:00+03:00',fare=3200,driverName='Sample captain A',seatsAvailable=1,waitMinutes=0,distanceKm=11),dict(id='example-shared-soon',mode='SHARED',pickup='2026-12-06T12:15:00+03:00',arrival='2026-12-06T12:45:00+03:00',fare=2400,driverName='Sample captain B',seatsAvailable=2,waitMinutes=15,distanceKm=12),dict(id='example-shared-later',mode='SHARED',pickup='2026-12-06T13:00:00+03:00',arrival='2026-12-06T13:30:00+03:00',fare=2000,driverName='Sample captain C',seatsAvailable=1,waitMinutes=60,distanceKm=12)]
+
+
+def fallback(choices, priority):
+    return sorted(range(len(choices)),key=lambda i: (choices[i]['fare'], choices[i]['waitMinutes']) if priority=='cheapest' else (choices[i]['arrival'],choices[i]['fare']) if priority=='fastest' else (choices[i]['fare']/1000 + choices[i]['waitMinutes']/20))
+
+
+def infer(choices, priority):
+    # Names, emails, coordinates, trip identifiers and student identities never enter the prompt.
+    data=[{'index':i,'mode':o['mode'],'coins':o['fare']/1000,'wait_minutes':o['waitMinutes'],'arrival':o['arrival'][11:16]} for i,o in enumerate(choices)]
+    endpoint=(os.getenv('CAMPUS_AI_URL') or 'http://127.0.0.1:18750/v1/chat/completions')
+    model=(os.getenv('CAMPUS_AI_MODEL') or MODEL)
+    guidance={'cheapest':'Rank by lowest numeric coins first, most expensive last. Use wait_minutes only to break equal-price ties.', 'fastest':'Rank by earliest arrival time first, latest arrival last. Use coins to break equal-arrival ties.', 'balanced':'Prefer a meaningful fare saving with a short wait. Avoid a long wait for only a small saving. Compare cost, wait and arrival.'}[priority]
+    payload={'model':model,'temperature':0,'max_tokens':96,'messages':[{'role':'system','content':'You are a campus travel advisor. '+guidance+' Return ONLY a JSON array of every candidate index, best first. Do not invent candidates or explain. The index labels identify candidates; their original order has no meaning.'},{'role':'user','content':json.dumps({'priority':priority,'candidates':data})}]}
+    fingerprint=hashlib.sha256(json.dumps([endpoint,payload],sort_keys=True).encode()).hexdigest()
+    if not lock.acquire(timeout=1):
+        raise TimeoutError('Model busy')
+    try:
+        cached=cache.get(fingerprint)
+        if cached and cached[0]>time.monotonic():return cached[1],True,model
+        # One inference at a time on the small local model. Never hold the booking DB lock.
+        request=Request(endpoint,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
+        with urlopen(request,timeout=55) as response:
+            result=json.loads(response.read(65536))
+        if result.get('model',model) != model:
+            raise ValueError('Unexpected model identity')
+        content=result['choices'][0]['message']['content'].strip()
+        if content.startswith('```'):
+            content=content.split('\n',1)[1].rsplit('```',1)[0].strip()
+        order=json.loads(content)
+        if not isinstance(order,list) or any(type(i) is not int for i in order) or sorted(order)!=list(range(len(choices))):
+            raise ValueError('Invalid candidate ranking')
+        if priority in ['cheapest','fastest']:
+            costs=[(choices[i]['fare'],choices[i]['waitMinutes']) if priority=='cheapest' else (choices[i]['arrival'],choices[i]['fare']) for i in order]
+            if costs != sorted(costs):
+                raise ValueError('Ranking violates the requested priority')
+        if len(cache)>=32:cache.pop(next(iter(cache)))
+        cache[fingerprint]=(time.monotonic()+60,order)
+        return order,False,model
+    finally:
+        lock.release()
+
+
+def recommend_options(choices, body):
+    eligible=[o for o in choices if o['fare']<=body.budget and o['waitMinutes']<=body.maxWait and o['seatsAvailable']>0][:8]
+    if not eligible:
+        return {'source':'none','model':None,'message':'No available ride meets both your budget and waiting limit. Adjust them to compare alternatives.','ranked':[],'cached':False}
+    source, message, model, cached='ai','Ranked by a local language model. The facts below come from the booking system.',None,False
+    try:
+        order,cached,model=infer(eligible,body.priority)
+    except Exception:
+        source='rules'
+        model=None
+        message='Local AI is unavailable or returned an invalid ranking. Showing a basic comparison instead; this is not an AI recommendation.'
+        order=fallback(eligible,body.priority)
+    ranked=[]
+    for index in order:
+        option=eligible[index]
+        facts=[f"{option['fare']/1000:.2f} coins", f"{option['waitMinutes']} min wait", f"Arrival {option['arrival'][11:16]}"]
+        if option['fare']==min(o['fare'] for o in eligible):facts.append('Lowest cost within your limits')
+        if option['arrival']==min(o['arrival'] for o in eligible):facts.append('Earliest arrival within your limits')
+        ranked.append(dict(option,facts=facts))
+    top=ranked[0]
+    reason=(f"Suggested fare: {top['fare']/1000:.2f} coins, with a {top['waitMinutes']}-minute wait." if body.priority=='cheapest' else f"Arrives at {top['arrival'][11:16]}, with a {top['waitMinutes']}-minute wait and {top['fare']/1000:.2f} coins fare." if body.priority=='fastest' else f"The first suggestion costs {top['fare']/1000:.2f} coins and waits {top['waitMinutes']} minutes. Compare the cheaper or earlier alternatives below.")
+    # Reasons are factual summaries, not unverified generated claims.
+    return {'source':source,'model':model,'message':message,'summary':reason,'ranked':ranked,'cached':cached}
+
+
+@router.post('/recommend')
+def recommend(body: Recommendation, user=Depends(verified_user)):
+    if user['role'] not in ['student','operations']:
+        raise HTTPException(403,'Recommendations are for students and operations.')
+    if body.example:
+        if os.getenv('CAMPUS_MODE')!='prototype':raise HTTPException(404,'Example comparisons are prototype-only.')
+        choices=examples()
+        revision=None
+    else:
+        with connect(write=True) as conn:
+            state=live.get_locked(conn)
+            req=next((r for r in state['bookingRequests'] if r['id']==body.requestId and r['direction']=='Return' and (r['studentId']==user['id'] or user['role']=='operations')),None)
+            if not req:raise HTTPException(404,'Return request not found.')
+            if req['status'] not in ['scheduled','choices','waiting']:
+                raise HTTPException(409,'This return already has an offer. Review it in Trips or change the finish time.')
+            choices=returns.options(state,req,all_drivers=True)
+            revision=req.get('revision',0)
+            live.save(conn,state)
+    result=recommend_options(choices,body)
+    result.update(example=body.example,requestId=body.requestId,revision=revision,generatedAt=time.time(),notice='Advice only. Availability and fare are checked again when you reserve. Example comparisons cannot be booked.' if body.example else 'Advice only. Review the actual ride offer before reserving. Availability can change.')
+    return result

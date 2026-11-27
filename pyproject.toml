@@ -1,0 +1,25 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Tareqorabi66", email = "68114394-tareqorabi661@users.noreply.replit.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pwdlib[argon2]>=0.3,<1",
+    "pywebpush>=2,<3",
+    "email-validator>=2,<3",
+    "fastapi>=0.165.0",
+    "ortools>=9.15.6755",
+    "psycopg[binary]>=3.3.9",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+repl-nix-workspace = "repl_nix_workspace:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
