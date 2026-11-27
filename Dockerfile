@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim AS frontend
 WORKDIR /app
-RUN corepack enable
+RUN npm install --global --no-audit --no-fund pnpm@11.25.0
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @workspace/campus-pass build
@@ -21,3 +21,8 @@ CMD ["python", "-m", "uvicorn", "campus.production:app", "--host", "0.0.0.0", "-
 FROM caddy:2-alpine AS web
 COPY --from=frontend /app/artifacts/campus-pass/dist/public /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
+
+FROM api AS railway
+COPY scripts/start-railway.sh ./scripts/start-railway.sh
+ENV CAMPUS_MODE=prototype CAMPUS_AI_AUTOSTART=0
+CMD ["sh", "scripts/start-railway.sh"]
