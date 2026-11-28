@@ -52,24 +52,27 @@ def infer(choices, priority):
     model=(os.getenv('CAMPUS_AI_MODEL') or MODEL)
     guidance={'cheapest':'Rank by lowest numeric coins first, most expensive last. Use wait_minutes only to break equal-price ties.', 'fastest':'Rank by earliest arrival time first, latest arrival last. Use coins to break equal-arrival ties.', 'balanced':'Prefer a meaningful fare saving with a short wait. Avoid a long wait for only a small saving. Compare cost, wait and arrival.'}[priority]
     payload={'model':model,'temperature':0,'max_tokens':96,'messages':[{'role':'system','content':'You are a campus travel advisor. '+guidance+' Return ONLY a JSON array of every candidate index, best first. Do not invent candidates or explain. The index labels identify candidates; their original order has no meaning.'},{'role':'user','content':json.dumps({'priority':priority,'candidates':data})}]}
+    fare_values = None
     if os.getenv('CAMPUS_AI_BINARY') and not os.getenv('CAMPUS_AI_URL'):
+        item_schema = {'type': 'integer', 'minimum': 0, 'maximum': len(choices) - 1}
+        output_length = len(choices)
         if priority == 'cheapest':
-            # Ask the small CPU model to sort integers, rather than to parse
-            # nested candidate metadata and compare decimal fares at once.
-            fares = '\n'.join(
-                f"Ride ID {index}: fare {choice['fare']}, wait {choice['waitMinutes']} minutes."
-                for index, choice in enumerate(choices)
-            )
+            # Let the small CPU model sort the actual amounts. Map the answer
+            # back to ride IDs server-side and break equal fares by wait time.
+            fare_values = list(dict.fromkeys(choice['fare'] for choice in choices))
+            item_schema = {'enum': fare_values}
+            output_length = len(fare_values)
+            fares = ', '.join(str(fare) for fare in fare_values)
             payload['messages'] = [
-                {'role': 'system', 'content': 'Sort the ride IDs by ascending integer fare. For equal fares, put the shorter wait first. Return the IDs, not the fares, as a JSON array. Include each ID once.'},
-                {'role': 'user', 'content': f'{fares}\nWhich ride IDs are cheapest to most expensive?'},
+                {'role': 'system', 'content': 'You sort numbers from smallest to largest. Return a JSON array containing the sorted numbers. Use each number once.'},
+                {'role': 'user', 'content': f'Sort ascending: {fares}'},
             ]
         payload['chat_template_kwargs'] = {'enable_thinking': False}
         payload['response_format'] = {
             'type': 'json_schema',
             'json_schema': {'name': 'ride_ranking', 'schema': {
-                'type': 'array', 'items': {'type': 'integer', 'minimum': 0, 'maximum': len(choices) - 1},
-                'minItems': len(choices), 'maxItems': len(choices),
+                'type': 'array', 'items': item_schema,
+                'minItems': output_length, 'maxItems': output_length,
             }},
         }
     fingerprint=hashlib.sha256(json.dumps([endpoint,payload],sort_keys=True).encode()).hexdigest()
@@ -88,6 +91,13 @@ def infer(choices, priority):
         if content.startswith('```'):
             content=content.split('\n',1)[1].rsplit('```',1)[0].strip()
         order=json.loads(content)
+        if fare_values is not None:
+            if order != sorted(fare_values):
+                raise ValueError('Invalid fare ranking')
+            order = [index for fare in order for index in sorted(
+                (i for i, choice in enumerate(choices) if choice['fare'] == fare),
+                key=lambda i: choices[i]['waitMinutes'],
+            )]
         if not isinstance(order,list) or any(type(i) is not int for i in order) or sorted(order)!=list(range(len(choices))):
             raise ValueError('Invalid candidate ranking')
         if priority in ['cheapest','fastest']:

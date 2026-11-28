@@ -51,6 +51,15 @@ class AIRankingTests(unittest.TestCase):
   sent=json.loads(call.call_args.args[0].data)
   self.assertFalse(sent['chat_template_kwargs']['enable_thinking'])
   self.assertEqual(sent['response_format']['json_schema']['schema']['minItems'],3)
+ def test_bundled_cheapest_ranks_fares_and_breaks_ties_by_wait(self):
+  choices=ai.examples()
+  choices.append(dict(choices[-1],waitMinutes=5))
+  response=MagicMock();response.__enter__.return_value.read.return_value=b'{"choices":[{"message":{"content":"[2000,2400,3200]"}}]}'
+  with patch.dict(os.environ, {'CAMPUS_AI_BINARY':'/test/llama-server','CAMPUS_AI_URL':''}), patch.object(ai,'urlopen',return_value=response) as call:
+   order,_,_=ai.infer(choices,'cheapest')
+  self.assertEqual(order,[3,2,1,0])
+  sent=json.loads(call.call_args.args[0].data)
+  self.assertEqual(sent['messages'][-1]['content'],'Sort ascending: 3200, 2400, 2000')
 
 class AIEndpointTests(unittest.TestCase):
  setUp=test_prototype.PrototypeTests.setUp
