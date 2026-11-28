@@ -43,7 +43,9 @@ class PrototypeTests(unittest.TestCase):
     def test_live_configuration_does_not_expose_sample_credentials(self):
         with patch.dict(os.environ,{'CAMPUS_MODE':'live'}):
             config=self.client.get('/api/config').json()
-            self.assertEqual(config,{'mode':'live','quickAccess':[]})
+            self.assertEqual(config['mode'],'live')
+            self.assertEqual(config['quickAccess'],[])
+            self.assertEqual(config['campus']['label'],'Al-Ahliyya Amman University')
 
     def test_prototype_workspaces_open_without_login(self):
         for role in ['student','driver','operations']:
@@ -97,6 +99,11 @@ class PrototypeTests(unittest.TestCase):
 
     def test_fixed_journey_has_road_geometry_and_moving_captain_offline(self):
         run = self.client.get('/api/v3/state').json()['runs'][0]
+        self.assertEqual(self.client.get('/api/config').json()['campus']['label'], 'University of Jordan')
+        self.assertEqual(run['stops'][-1]['label'], 'University of Jordan')
+        self.assertTrue(run['starts'].endswith('T07:40:00+03:00'))
+        self.assertTrue(run['ends'].endswith('T08:00:00+03:00'))
+        self.assertEqual(run['seats'][0]['offer']['fare'], 4500)
         path = '/api/v3/runs/' + run['id']
         with patch('campus.tracking.fetch_route', side_effect=AssertionError('Unexpected online routing')):
             road = self.client.get(path + '/road-route').json()

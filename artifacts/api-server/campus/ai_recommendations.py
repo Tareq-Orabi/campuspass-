@@ -53,6 +53,17 @@ def infer(choices, priority):
     guidance={'cheapest':'Rank by lowest numeric coins first, most expensive last. Use wait_minutes only to break equal-price ties.', 'fastest':'Rank by earliest arrival time first, latest arrival last. Use coins to break equal-arrival ties.', 'balanced':'Prefer a meaningful fare saving with a short wait. Avoid a long wait for only a small saving. Compare cost, wait and arrival.'}[priority]
     payload={'model':model,'temperature':0,'max_tokens':96,'messages':[{'role':'system','content':'You are a campus travel advisor. '+guidance+' Return ONLY a JSON array of every candidate index, best first. Do not invent candidates or explain. The index labels identify candidates; their original order has no meaning.'},{'role':'user','content':json.dumps({'priority':priority,'candidates':data})}]}
     if os.getenv('CAMPUS_AI_BINARY') and not os.getenv('CAMPUS_AI_URL'):
+        if priority == 'cheapest':
+            # Ask the small CPU model to sort integers, rather than to parse
+            # nested candidate metadata and compare decimal fares at once.
+            fares = '\n'.join(
+                f"Ride ID {index}: fare {choice['fare']}, wait {choice['waitMinutes']} minutes."
+                for index, choice in enumerate(choices)
+            )
+            payload['messages'] = [
+                {'role': 'system', 'content': 'Sort the ride IDs by ascending integer fare. For equal fares, put the shorter wait first. Return the IDs, not the fares, as a JSON array. Include each ID once.'},
+                {'role': 'user', 'content': f'{fares}\nWhich ride IDs are cheapest to most expensive?'},
+            ]
         payload['chat_template_kwargs'] = {'enable_thinking': False}
         payload['response_format'] = {
             'type': 'json_schema',

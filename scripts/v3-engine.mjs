@@ -13,7 +13,7 @@ try {
   let state = request.state || seed();
   state.payments ||= [];
   if (request.op === "validatePlan") {
-    validatePlan(request.plan);
+    validatePlan(request.plan, request.outboundMinutes);
     state = planDates(request.plan);
   } else if (request.op === "seed") {
     state.now = request.now;

@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from . import auth, demo_sessions, live, notifications, returns, ai_recommendations, tracking
+from .campus_location import campus_location
 from .database import at_sqlite_path, backend, connect, setup_schema
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -120,7 +121,8 @@ async def database_error(request, exc):
 @app.get('/api/config')
 def configuration():
     from .prototype import enabled, quick_access
-    return {'mode': 'prototype' if enabled() else 'live', 'quickAccess': [] if demo_sessions.directory() else quick_access()}
+    return {'mode': 'prototype' if enabled() else 'live', 'campus': campus_location(),
+            'quickAccess': [] if demo_sessions.directory() else quick_access()}
 
 
 @app.get('/api/health')

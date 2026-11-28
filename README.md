@@ -2,7 +2,7 @@
 
 The current default is the **prototype**, as requested. Open `/student`, `/driver`, or `/operations` directly. The always-visible **Student / Captain / Operations** navigation changes workspaces immediately. No login, logout, password, registration, or verification step is required. Each page loads its corresponding sample identity and persisted data.
 
-The local prototype uses a separate `.campus-prototype/state.sqlite3` database and creates three clearly labelled sample identities, an outbound Private offer, a scheduled return, and 100 sample coins. The public Railway demo gives each browser its own set of sample data for seven days. The prototype never sends real email or browser push messages and does not process real money.
+The local prototype uses a separate `.campus-prototype/state.sqlite3` database and creates three sample identities, a scheduled return, and 100 sample coins. A fresh judging workspace opens with Lina's Private ride from Khalda to the University of Jordan on Sunday, leaving at 07:40, arriving by 08:00, with an offer of 4.50 JOD. The public Railway demo gives each browser its own set of sample data for seven days. The prototype never sends real email or browser push messages and does not process real money.
 
 Set `CAMPUS_MODE=live` explicitly to use the optional real-account backend described below. Live mode starts empty, exposes no quick-access credentials, and requires email/provider configuration. The previous model-testing sandbox remains separate under `CAMPUS_MODE=sandbox`.
 

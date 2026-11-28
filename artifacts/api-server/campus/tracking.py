@@ -17,14 +17,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 
 from .auth import Strict, verified_user
+from .campus_location import JUDGES_CAMPUS, JUDGES_PICKUP
 from .database import connect
 from .live import KEY, project
 
 router = APIRouter(prefix="/api/v3/runs", tags=["Trip tracking"])
 POSITION_TTL = 75
 PREVIEW_ROUTER = "https://routing.openstreetmap.de/routed-car"
-PREVIEW_PICKUP = (35.847, 31.996)
-PREVIEW_CAMPUS = (35.7786, 32.04695)
 _PREVIEW_LOCK = Lock()
 _preview_request_at = 0.0
 
@@ -69,20 +68,26 @@ def active_stops(run):
     return [stop for stop in run["stops"] if not stop.get("seatId") or stop["seatId"] in active]
 
 
-def sample_journey(run):
-    if os.getenv("CAMPUS_MODE") != "prototype":
-        return False
+def sample_route_key(run):
+    if os.getenv("CAMPUS_MODE") != "prototype" or run["driverId"] != "prototype_driver":
+        return None
     points = tuple(coordinates(stop) for stop in active_stops(run))
-    return points == (PREVIEW_PICKUP, PREVIEW_CAMPUS) and run["driverId"] == "prototype_driver"
+    pickup = coordinates({'location': JUDGES_PICKUP})
+    campus = coordinates({'location': JUDGES_CAMPUS})
+    if points == (pickup, campus):
+        return 'outbound'
+    if points == (campus, pickup):
+        return 'return'
+    return None
 
 
-def routing_base(run):
+def routing_base():
     return os.getenv("CAMPUS_OSRM_URL", "").rstrip("/")
 
 
 @lru_cache(maxsize=1)
 def demo_road_routes():
-    # Recorded OSRM directions on OpenStreetMap roads for the two fixed demo legs.
+    # Recorded OSRM directions on OpenStreetMap roads for the judges' route.
     return json.loads(Path(__file__).with_name("demo_road_routes.json").read_text())
 
 
@@ -134,12 +139,12 @@ def road_route(run_id: str, user=Depends(verified_user)):
             return {"route": None, "previewAvailable": False}
         visible = next(item for item in project(state, user)["runs"] if item["id"] == run_id)
     points = tuple(coordinates(stop) for stop in active_stops(visible))
-    preview = sample_journey(run)
-    if preview and points == (PREVIEW_PICKUP, PREVIEW_CAMPUS):
-        return {"route": demo_road_routes()["outbound"], "previewAvailable": True, "routingConfigured": True}
-    base = routing_base(run)
+    sample = sample_route_key(visible)
+    if sample:
+        return {"route": demo_road_routes()[sample], "previewAvailable": sample == 'outbound', "routingConfigured": True}
+    base = routing_base()
     route = planned_route(base, points) if base and len(points) > 1 and all(points) else None
-    return {"route": route, "previewAvailable": preview, "routingConfigured": bool(base)}
+    return {"route": route, "previewAvailable": False, "routingConfigured": bool(base)}
 
 
 def share_window(run, now):
@@ -226,7 +231,7 @@ def tracking(run_id: str, preview: int | None = Query(None, ge=0, le=90), user=D
     with connect() as conn:
         _, run, seat = get_run(conn, run_id, user)
         can_share = share_allowed(run, user, now)
-        if preview is not None and not sample_journey(run):
+        if preview is not None and sample_route_key(run) != 'outbound':
             raise HTTPException(404, "No simulated approach for this journey.")
         if preview is None and (
             not share_window(run, now) or seat and seat["status"] not in {"reserved", "dispatched"}
@@ -237,7 +242,7 @@ def tracking(run_id: str, preview: int | None = Query(None, ge=0, le=90), user=D
             (run_id, run["driverId"], now),
         ).fetchone()
 
-    if preview is not None and sample_journey(run):
+    if preview is not None:
         route = demo_road_routes()["approach"]
         point, remaining = demo_position(route, preview)
         return {
@@ -250,7 +255,7 @@ def tracking(run_id: str, preview: int | None = Query(None, ge=0, le=90), user=D
     point, captured = (row[0], row[1]), row[2]
     target, stops = tracking_target(run, seat)
     waypoints = tuple(coordinates(stop) for stop in stops)
-    base = routing_base(run)
+    base = routing_base()
     route = fetch_route(base, (point, *waypoints)) if base and waypoints and all(waypoints) else None
     return {
         "position": point, "capturedAt": captured, "canShare": can_share, "simulated": False, "target": target,

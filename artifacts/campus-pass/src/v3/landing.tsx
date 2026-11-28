@@ -12,8 +12,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { CarArt, Illustration, Seats } from "./visuals";
+import { useCampusLocation } from "./account";
 
 export default function Landing() {
+  const campus = useCampusLocation();
   const [count, setCount] = useState(4);
   const [day, setDay] = useState(0);
   const [protection, setProtection] = useState(0);
@@ -29,7 +31,7 @@ export default function Landing() {
             <br /> <em>closer.</em>
           </h1>
           <p>
-            Plan rides to Al-Ahliyya Amman University and back around your class
+            Plan rides to {campus.label} and back around your class
             schedule.
           </p>
           <div className="studio-hero-actions">
@@ -54,7 +56,7 @@ export default function Landing() {
             <GraduationCap size={25} />
           </div>
           <div>
-            <b>Al-Ahliyya Amman University</b>
+            <b>{campus.label}</b>
             <small>Weekly rides · Private or Shared</small>
           </div>
         </div>
@@ -103,7 +105,6 @@ export default function Landing() {
               <b>Your campus week</b>
               <small>29 NOV — 03 DEC · DEMO WEEK</small>
             </div>
-            <span className="tag">AAU</span>
           </div>
           <div className="week-days">
             {["Sun", "Mon", "Tue", "Wed", "Thu"].map((d, i) => (
@@ -126,7 +127,7 @@ export default function Landing() {
               <b>{day === 2 ? "09:00" : "07:40"}</b>
               <p>Khalda → University</p>
             </div>
-            <span className="tag">Arrive {day === 2 ? "09:45" : "08:30"}</span>
+            <span className="tag">Arrive {day === 2 ? "09:45" : "08:00"}</span>
           </div>
           <div className="between-rides">
             <span /> A little time to be a student. <span />
@@ -178,7 +179,7 @@ export default function Landing() {
             <div className="ride-panel-foot">
               <span>Direct route · 1 passenger</span>
               <b>
-                4.00 <small>JOD example</small>
+                4.50 <small>JOD example</small>
               </b>
             </div>
           </Link>
@@ -201,7 +202,7 @@ export default function Landing() {
             <div className="ride-panel-foot">
               <span>Compatible stops · 2–4 passengers</span>
               <b>
-                2–3 <small>JOD / seat example</small>
+                2.20 <small>coins / seat example</small>
               </b>
             </div>
           </Link>
@@ -242,7 +243,7 @@ export default function Landing() {
           </Link>
           <div className="balance-story-notes">
             <span>
-              <Check size={16} /> JOD ride credit
+              <Check size={16} /> Campus coins
             </span>
             <span>
               <Check size={16} /> A clear activity trail
@@ -260,7 +261,7 @@ export default function Landing() {
               <small>Completed Shared seat</small>
             </div>
             <b>
-              −2.00 <small>JOD</small>
+              −2.20 <small>coins</small>
             </b>
           </div>
         </div>
@@ -279,8 +280,8 @@ export default function Landing() {
             </span>
             <h3>A thoughtful match.</h3>
             <p>
-              Compatible routes and arrival times come first. Eligible captains
-              can rotate within time and cost limits.
+              Operations reviews compatible routes and arrival times. The
+              sandbox demonstrates captain rotation within time and cost limits.
             </p>
             <div className="match-steps">
               <span>YOUR PLAN</span>
@@ -304,12 +305,12 @@ export default function Landing() {
             </p>
             <div className="protection-demo">
               <div>
-                <b>2.00 JOD</b>
+                <b>2.200 JOD equivalent per student</b>
                 <p>
                   {
                     [
-                      "4 seats · accepted fare",
-                      "3 seats · rematch pending",
+                      "3 seats · accepted fare per student",
+                      "2 seats · rematch pending",
                       "Replacement found · fare unchanged",
                     ][protection]
                   }

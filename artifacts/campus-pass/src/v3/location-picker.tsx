@@ -4,8 +4,8 @@ import "leaflet/dist/leaflet.css";
 import { addCampusBasemap } from "./campus-basemap";
 import { LocateFixed, Search, MapPin } from "lucide-react";
 import { searchPlaces } from "./adapter";
+import { useCampusLocation } from "./account";
 import { validatePlace, type Place } from "./domain";
-const campus: L.LatLngTuple = [32.04695, 35.7786];
 const icon = L.divIcon({
   className: "campus-map-pin",
   html: "<span></span>",
@@ -21,6 +21,7 @@ export function LocationPicker({
   value?: Place;
   onChange: (place: Place) => void;
 }) {
+  const campus = useCampusLocation();
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
     marker = useRef<L.Marker | null>(null);
@@ -53,7 +54,9 @@ export function LocationPicker({
   useEffect(() => {
     if (!element.current) return;
     const m = L.map(element.current, { scrollWheelZoom: false }).setView(
-      value ? [value.lat, value.lng] : [32.015, 35.84],
+      current.current
+        ? [current.current.lat, current.current.lng]
+        : [campus.lat, campus.lng],
       12,
     );
     map.current = m;
@@ -62,9 +65,9 @@ export function LocationPicker({
         "The street map is unavailable. You can still search or enter coordinates.",
       ),
     );
-    L.circleMarker(campus, { radius: 7, color: "#6b376b", fillOpacity: 1 })
+    L.circleMarker([campus.lat, campus.lng], { radius: 7, color: "#6b376b", fillOpacity: 1 })
       .addTo(m)
-      .bindTooltip("Al-Ahliyya Amman University");
+      .bindTooltip(campus.label);
     m.on("click", (e: L.LeafletMouseEvent) =>
       selectRef.current({
         label: current.current?.label || "My meeting point",
@@ -80,7 +83,7 @@ export function LocationPicker({
       map.current = null;
       marker.current = null;
     };
-  }, []);
+  }, [campus]);
   useEffect(() => {
     if (!map.current || !value) return;
     if (!marker.current) {
@@ -102,7 +105,7 @@ export function LocationPicker({
     map.current.panTo([value.lat, value.lng], { animate: false });
     setLat(value.lat.toFixed(6));
     setLng(value.lng.toFixed(6));
-  }, [value]);
+  }, [campus, value]);
   async function search() {
     if (query.trim().length < 3) {
       setError("Enter at least three characters.");

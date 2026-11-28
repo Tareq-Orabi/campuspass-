@@ -391,7 +391,7 @@ export function defaultPlan(): WeeklyPlan {
     })),
   };
 }
-export function validatePlan(plan: WeeklyPlan) {
+export function validatePlan(plan: WeeklyPlan, outboundMinutes?: number) {
   planDates(plan);
   if (plan.pickupLocation || plan.returnLocation) {
     validatePlace(plan.pickupLocation);
@@ -429,15 +429,16 @@ export function validatePlan(plan: WeeklyPlan) {
         throw new Error("Enter a valid time.");
       return Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
     };
-    for (const [enabled, pickup, deadline] of [
-      [d.outbound, d.pickup, d.deadline],
-      [d.back, d.returnPickup, d.returnDeadline],
+    const defaultTravelMinutes = plan.mode === "SHARED" ? 35 : 30;
+    for (const [enabled, pickup, deadline, travelMinutes] of [
+      [d.outbound, d.pickup, d.deadline, outboundMinutes ?? defaultTravelMinutes],
+      [d.back, d.returnPickup, d.returnDeadline, defaultTravelMinutes],
     ] as const) {
       if (
         enabled &&
         minute(deadline) <
           minute(pickup) +
-            (plan.mode === "SHARED" ? 35 : 30) +
+            travelMinutes +
             (plan.timing === "FLEX" ? plan.flex : 0)
       )
         throw new Error(

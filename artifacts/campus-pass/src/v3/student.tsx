@@ -13,7 +13,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useAction, useCampus } from "./adapter";
-import { LIVE } from "./account";
+import { LIVE, useCampusLocation } from "./account";
 import { AIAdvisor } from "./ai-advisor";
 import { ReturnJourneys } from "./return-journeys";
 import { PendingRequests } from "./live-operations";
@@ -40,6 +40,7 @@ import { actionNeeded, studentJourneys, upcomingJourneys } from "./journey-ui";
 
 export function StudentHome() {
   const state = useCampus();
+  const campus = useCampusLocation();
   const runs = upcomingJourneys(state);
   const attention = runs.filter((run) => actionNeeded(run, state.now));
   const totalJod = runs
@@ -65,7 +66,7 @@ export function StudentHome() {
       <div className="commute-heading">
         <div>
           <span className="eyebrow">
-            <MapPin size={14} /> Al-Ahliyya Amman University
+            <MapPin size={14} /> {campus.label}
           </span>
           <h1>
             Your campus rides<span>.</span>

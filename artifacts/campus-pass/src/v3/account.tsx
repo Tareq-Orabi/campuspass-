@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, useLocation } from "wouter";
+import type { Place } from "./domain";
 import {
   CarFront,
   GraduationCap,
@@ -122,12 +123,20 @@ type QuickAccount = {
   password: string;
   name: string;
 };
-let runtime: { mode: string; quickAccess: QuickAccount[] } = {
+let runtime: { mode: string; quickAccess: QuickAccount[]; campus?: Place } = {
   mode: "loading",
   quickAccess: [],
 };
 export function useRuntime() {
   return useSyncExternalStore(authSubscribe, () => runtime);
+}
+const defaultCampus: Place = {
+  label: "Al-Ahliyya Amman University",
+  lat: 32.04695,
+  lng: 35.7786,
+};
+export function useCampusLocation() {
+  return useRuntime().campus ?? defaultCampus;
 }
 export async function reconnectWorkspace() {
   runtime = { mode: "loading", quickAccess: [] };

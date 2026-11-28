@@ -358,7 +358,7 @@ export function Illustration({
           fontWeight="600"
           fill="white"
         >
-          50.00<tspan fontSize="15"> JOD</tspan>
+          17.800<tspan fontSize="15"> coins</tspan>
         </text>
         <text
           x="116"

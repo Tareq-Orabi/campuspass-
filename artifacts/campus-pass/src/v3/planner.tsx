@@ -9,6 +9,7 @@ import {
   Clock3,
 } from "lucide-react";
 import { useAction, useCampus } from "./adapter";
+import { useCampusLocation } from "./account";
 import { BalanceSummary, Feedback, Heading } from "./components";
 import {
   DAYS,
@@ -68,6 +69,7 @@ function initialDraft(now: string): WeeklyPlan {
 }
 export function Planner() {
   const state = useCampus();
+  const campus = useCampusLocation();
   const [plan, setPlan] = useState<WeeklyPlan>(() => {
     const draft = initialDraft(state.now);
     const mode = new URLSearchParams(window.location.search).get("mode");
@@ -236,7 +238,7 @@ export function Planner() {
                 <div className="campus-destination">
                   <GraduationCap />
                   <div>
-                    <b>Al-Ahliyya Amman University</b>
+                    <b>{campus.label}</b>
                     <p>Your campus destination · Al-Salt Road</p>
                   </div>
                 </div>

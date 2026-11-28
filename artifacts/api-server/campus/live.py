@@ -9,13 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from psycopg.types.json import Jsonb
 from .auth import Strict, current_user, verified_user, operator, public_user, uid, COLUMNS, user_dict
+from .campus_location import campus_location
 from .database import connect
 from .v3_routes import engine, now, Request, normalize, authorize, search_places
 from .notifications import schedule, AMMAN
 
 router = APIRouter(prefix='/api/v3', tags=['Live bookings'])
 KEY = 'campus-live-v1'
-CAMPUS = {'label': 'Al-Ahliyya Amman University', 'lat': 32.04695, 'lng': 35.7786}
 
 
 def get_locked(conn):
@@ -65,7 +65,7 @@ def project(state, user):
             for seat in run['seats']:
                 if not seat['mine']:
                     seat['studentId'] = 'co-rider'
-            run['stops'] = [s for s in run['stops'] if s.get('seatId') in own or s['kind'] == 'dropoff' or s.get('location') == CAMPUS]
+            run['stops'] = [s for s in run['stops'] if s.get('seatId') in own or s['kind'] == 'dropoff' or s.get('location') == campus_location()]
         state['students'] = [s for s in state['students'] if s['id'] == user['id']]
         state['ledger'] = [e for e in state['ledger'] if e['studentId'] == user['id']]
         own_seats = {s['id'] for r in state['runs'] for s in r['seats'] if s['mine']}
@@ -94,8 +94,9 @@ def state(user=Depends(current_user)):
     return project(value, user)
 
 
-def plan_requests(state, plan, user):
-    dates = engine(op='validatePlan', plan=plan)
+def plan_requests(state, plan, user, *, outbound_minutes=None):
+    dates = engine(op='validatePlan', plan=plan, outboundMinutes=outbound_minutes)
+    campus = campus_location()
     if len(state['bookingRequests']) > 10000:
         raise HTTPException(409, 'Booking capacity reached. Contact operations.')
     plan['id'], plan['studentId'] = uid('plan'), user['id']
@@ -113,7 +114,7 @@ def plan_requests(state, plan, user):
                 raise HTTPException(422, 'Choose a start date within the next year.')
             if any(r['studentId'] == user['id'] and r['pickup'] == start.isoformat() and r['status'] in ['scheduled','choices','waiting','offered'] for r in state['bookingRequests']):
                 raise HTTPException(409, 'You already requested a ride at this time.')
-            requests.append({'id': uid('request'), 'studentId': user['id'], 'planId': plan['id'], 'day': d['day'], 'direction': direction, 'mode': plan['mode'], 'timing': plan['timing'], 'flex': plan['flex'] if plan['timing'] == 'FLEX' else 0, 'pickup': start.isoformat(), 'deadline': date + 'T' + deadline + ':00+03:00' if direction == 'Outbound' else None, 'cutoff': cutoff.isoformat(), 'from': plan['pickupLocation'] if direction == 'Outbound' else CAMPUS, 'to': CAMPUS if direction == 'Outbound' else plan['returnLocation'], 'status': 'scheduled' if direction == 'Return' else 'waiting', **({'autoReturn': True, 'revision': 1, 'searchAt': (start-timedelta(hours=1)).isoformat(), 'options': []} if direction == 'Return' else {})})
+            requests.append({'id': uid('request'), 'studentId': user['id'], 'planId': plan['id'], 'day': d['day'], 'direction': direction, 'mode': plan['mode'], 'timing': plan['timing'], 'flex': plan['flex'] if plan['timing'] == 'FLEX' else 0, 'pickup': start.isoformat(), 'deadline': date + 'T' + deadline + ':00+03:00' if direction == 'Outbound' else None, 'cutoff': cutoff.isoformat(), 'from': plan['pickupLocation'] if direction == 'Outbound' else campus, 'to': campus if direction == 'Outbound' else plan['returnLocation'], 'status': 'scheduled' if direction == 'Return' else 'waiting', **({'autoReturn': True, 'revision': 1, 'searchAt': (start-timedelta(hours=1)).isoformat(), 'options': []} if direction == 'Return' else {})})
     if not requests:
         raise HTTPException(422, 'Select at least one journey.')
     state['plans'].append(plan)
