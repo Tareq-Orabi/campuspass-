@@ -94,3 +94,16 @@ class PrototypeTests(unittest.TestCase):
             self.assertFalse(first.get('/api/v3/state', headers=captain).json()['drivers'][0]['available'])
             self.assertTrue(second.get('/api/v3/state', headers=captain).json()['drivers'][0]['available'])
             self.assertEqual(first.get('/api/v3/state').json()['runs'][0]['id'], state['runs'][0]['id'])
+
+    def test_fixed_journey_has_road_geometry_and_moving_captain_offline(self):
+        run = self.client.get('/api/v3/state').json()['runs'][0]
+        path = '/api/v3/runs/' + run['id']
+        with patch('campus.tracking.fetch_route', side_effect=AssertionError('Unexpected online routing')):
+            road = self.client.get(path + '/road-route').json()
+            start = self.client.get(path + '/tracking?preview=0').json()
+            later = self.client.get(path + '/tracking?preview=30').json()
+        self.assertTrue(road['previewAvailable'])
+        self.assertGreater(len(road['route']['coordinates']), 50)
+        self.assertTrue(start['simulated'])
+        self.assertNotEqual(start['position'], later['position'])
+        self.assertGreater(start['etaSeconds'], later['etaSeconds'])

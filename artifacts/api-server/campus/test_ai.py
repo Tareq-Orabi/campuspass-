@@ -44,6 +44,13 @@ class AIRankingTests(unittest.TestCase):
    ai.infer(ai.examples(),'fastest');second=ai.infer(ai.examples(),'fastest')
   prompt=call.call_args.args[0].data.decode()
   self.assertNotIn('Sample captain',prompt);self.assertNotIn('example-private',prompt);self.assertTrue(second[1]);self.assertEqual(call.call_count,1)
+ def test_bundled_model_gets_nested_json_schema(self):
+  response=MagicMock();response.__enter__.return_value.read.return_value=b'{"choices":[{"message":{"content":"[1,0,2]"}}]}'
+  with patch.dict(os.environ, {'CAMPUS_AI_BINARY':'/test/llama-server','CAMPUS_AI_URL':''}), patch.object(ai,'urlopen',return_value=response) as call:
+   ai.infer(ai.examples(),'balanced')
+  sent=json.loads(call.call_args.args[0].data)
+  self.assertFalse(sent['chat_template_kwargs']['enable_thinking'])
+  self.assertEqual(sent['response_format']['json_schema']['schema']['minItems'],3)
 
 class AIEndpointTests(unittest.TestCase):
  setUp=test_prototype.PrototypeTests.setUp

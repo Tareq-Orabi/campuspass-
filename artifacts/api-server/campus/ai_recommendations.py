@@ -53,10 +53,14 @@ def infer(choices, priority):
     guidance={'cheapest':'Rank by lowest numeric coins first, most expensive last. Use wait_minutes only to break equal-price ties.', 'fastest':'Rank by earliest arrival time first, latest arrival last. Use coins to break equal-arrival ties.', 'balanced':'Prefer a meaningful fare saving with a short wait. Avoid a long wait for only a small saving. Compare cost, wait and arrival.'}[priority]
     payload={'model':model,'temperature':0,'max_tokens':96,'messages':[{'role':'system','content':'You are a campus travel advisor. '+guidance+' Return ONLY a JSON array of every candidate index, best first. Do not invent candidates or explain. The index labels identify candidates; their original order has no meaning.'},{'role':'user','content':json.dumps({'priority':priority,'candidates':data})}]}
     if os.getenv('CAMPUS_AI_BINARY') and not os.getenv('CAMPUS_AI_URL'):
-        payload['response_format'] = {'type': 'json_schema', 'schema': {
-            'type': 'array', 'items': {'type': 'integer', 'minimum': 0, 'maximum': len(choices) - 1},
-            'minItems': len(choices), 'maxItems': len(choices),
-        }}
+        payload['chat_template_kwargs'] = {'enable_thinking': False}
+        payload['response_format'] = {
+            'type': 'json_schema',
+            'json_schema': {'name': 'ride_ranking', 'schema': {
+                'type': 'array', 'items': {'type': 'integer', 'minimum': 0, 'maximum': len(choices) - 1},
+                'minItems': len(choices), 'maxItems': len(choices),
+            }},
+        }
     fingerprint=hashlib.sha256(json.dumps([endpoint,payload],sort_keys=True).encode()).hexdigest()
     if not lock.acquire(timeout=1):
         raise TimeoutError('Model busy')

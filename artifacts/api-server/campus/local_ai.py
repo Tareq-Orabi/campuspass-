@@ -18,7 +18,7 @@ def start():
             '--host', '127.0.0.1', '--port', '18750', '--n-gpu-layers', '0',
             '--ctx-size', '1024', '--batch-size', '128', '--ubatch-size', '64',
             '--threads', '2', '--parallel', '1', '--reasoning-budget', '0',
-            '--sleep-idle-seconds', '60', '--no-webui',
+            '--sleep-idle-seconds', '60', '--cache-ram', '0', '--no-webui',
         ], env=dict(os.environ, LD_LIBRARY_PATH=str(runtime)))
     python=ROOT/'.cache/campus-ai/runtime/bin/python'
     model=ROOT/'.cache/campus-ai/Qwen3-0.6B-Q4_K_M.gguf'
