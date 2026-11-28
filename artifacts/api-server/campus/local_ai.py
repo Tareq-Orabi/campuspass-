@@ -9,6 +9,17 @@ ROOT=Path(__file__).resolve().parents[3]
 def start():
     if os.getenv('CAMPUS_MODE')!='prototype' or os.getenv('CAMPUS_AI_AUTOSTART','1')!='1' or os.getenv('CAMPUS_AI_URL'):
         return None
+    binary = os.getenv('CAMPUS_AI_BINARY')
+    if binary and Path(binary).is_file():
+        runtime = Path(binary).parent
+        model = runtime / 'Qwen3-0.6B-Q4_K_M.gguf'
+        return subprocess.Popen([
+            binary, '--model', str(model), '--alias', 'Qwen3-0.6B-Q4_K_M',
+            '--host', '127.0.0.1', '--port', '18750', '--n-gpu-layers', '0',
+            '--ctx-size', '1024', '--batch-size', '128', '--ubatch-size', '64',
+            '--threads', '2', '--parallel', '1', '--reasoning-budget', '0',
+            '--sleep-idle-seconds', '60', '--no-webui',
+        ], env=dict(os.environ, LD_LIBRARY_PATH=str(runtime)))
     python=ROOT/'.cache/campus-ai/runtime/bin/python'
     model=ROOT/'.cache/campus-ai/Qwen3-0.6B-Q4_K_M.gguf'
     if not python.is_file() or not model.is_file():return None

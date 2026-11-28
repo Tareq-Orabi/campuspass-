@@ -147,13 +147,12 @@ export function CaptainLocationSharing({
   const [sharing, setSharing] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [message, setMessage] = useState("");
-  const stop = useRef<(() => Promise<void>) | null>(null);
+  const stop = useRef<(() => Promise<boolean>) | null>(null);
 
   useEffect(() => {
-    if (!allowed) {
-      setSharing(false);
-      setMessage("");
-    }
+    setSharing(false);
+    setStopping(false);
+    setMessage("");
     return () => {
       void stop.current?.();
       stop.current = null;
@@ -177,7 +176,11 @@ export function CaptainLocationSharing({
       active = false;
       clearTimeout(timer);
       await sending.catch(() => {});
-      if (sentPosition) await api(`${path}/tracking/stop`, {}).catch(() => {});
+      if (!sentPosition) return true;
+      return api(`${path}/tracking/stop`, {}, "POST", 8000).then(
+        () => true,
+        () => false,
+      );
     };
     setSharing(true);
     setMessage("Waiting for a GPS fix…");
@@ -250,10 +253,14 @@ export function CaptainLocationSharing({
           const stopSharing = stop.current;
           stop.current = null;
           setStopping(true);
-          await stopSharing?.();
+          const stopped = await stopSharing?.();
           setSharing(false);
           setStopping(false);
-          setMessage("Location sharing stopped.");
+          setMessage(
+            stopped === false
+              ? "GPS updates stopped on this device. The last position expires automatically."
+              : "Location sharing stopped.",
+          );
         }}
       >
         <LocateFixed size={17} />

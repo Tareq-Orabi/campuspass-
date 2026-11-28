@@ -5,6 +5,7 @@ from functools import lru_cache
 import json
 import math
 import os
+from pathlib import Path
 import ssl
 from threading import Lock
 import time
@@ -22,7 +23,6 @@ from .live import KEY, project
 router = APIRouter(prefix="/api/v3/runs", tags=["Trip tracking"])
 POSITION_TTL = 75
 PREVIEW_ROUTER = "https://routing.openstreetmap.de/routed-car"
-PREVIEW_START = (35.859, 31.985)
 PREVIEW_PICKUP = (35.847, 31.996)
 PREVIEW_CAMPUS = (35.7786, 32.04695)
 _PREVIEW_LOCK = Lock()
@@ -77,7 +77,13 @@ def sample_journey(run):
 
 
 def routing_base(run):
-    return os.getenv("CAMPUS_OSRM_URL", "").rstrip("/") or (PREVIEW_ROUTER if sample_journey(run) else "")
+    return os.getenv("CAMPUS_OSRM_URL", "").rstrip("/")
+
+
+@lru_cache(maxsize=1)
+def demo_road_routes():
+    # Recorded OSRM directions on OpenStreetMap roads for the two fixed demo legs.
+    return json.loads(Path(__file__).with_name("demo_road_routes.json").read_text())
 
 
 @lru_cache(maxsize=1)
@@ -128,9 +134,12 @@ def road_route(run_id: str, user=Depends(verified_user)):
             return {"route": None, "previewAvailable": False}
         visible = next(item for item in project(state, user)["runs"] if item["id"] == run_id)
     points = tuple(coordinates(stop) for stop in active_stops(visible))
+    preview = sample_journey(run)
+    if preview and points == (PREVIEW_PICKUP, PREVIEW_CAMPUS):
+        return {"route": demo_road_routes()["outbound"], "previewAvailable": True, "routingConfigured": True}
     base = routing_base(run)
     route = planned_route(base, points) if base and len(points) > 1 and all(points) else None
-    return {"route": route, "previewAvailable": sample_journey(run), "routingConfigured": bool(base)}
+    return {"route": route, "previewAvailable": preview, "routingConfigured": bool(base)}
 
 
 def share_window(run, now):
@@ -229,15 +238,13 @@ def tracking(run_id: str, preview: int | None = Query(None, ge=0, le=90), user=D
         ).fetchone()
 
     if preview is not None and sample_journey(run):
-        route = planned_route(routing_base(run), (PREVIEW_START, PREVIEW_PICKUP))
-        if route:
-            point, remaining = demo_position(route, preview)
-            return {
-                "position": point, "capturedAt": now, "canShare": False, "simulated": True, "target": "pickup",
-                "etaSeconds": round(route["durationSeconds"] * (1 - preview / 90)),
-                "approach": remaining,
-            }
-        return {"position": None, "canShare": False}
+        route = demo_road_routes()["approach"]
+        point, remaining = demo_position(route, preview)
+        return {
+            "position": point, "capturedAt": now, "canShare": False, "simulated": True, "target": "pickup",
+            "etaSeconds": round(route["durationSeconds"] * (1 - preview / 90)),
+            "approach": remaining,
+        }
     if not row:
         return {"position": None, "canShare": can_share}
     point, captured = (row[0], row[1]), row[2]

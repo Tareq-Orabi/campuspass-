@@ -68,3 +68,29 @@ class PrototypeTests(unittest.TestCase):
         with patch.dict(os.environ,{'CAMPUS_MODE':'live'}):
             client=TestClient(app,headers={'x-campus-workspace':'operations'})
             self.assertEqual(client.get('/api/v3/state').status_code,401)
+
+    def test_public_demo_uses_one_private_workspace_per_browser(self):
+        with patch.dict(os.environ, {'CAMPUS_DEMO_SESSIONS_DIR': self.temp.name + '/sessions'}):
+            first = TestClient(app)
+            second = TestClient(app)
+            self.addCleanup(first.close)
+            self.addCleanup(second.close)
+            self.assertEqual(first.get('/api/v3/state').status_code, 409)
+            config = first.get('/api/config')
+            self.assertEqual(config.json()['quickAccess'], [])
+            self.assertIn('HttpOnly', config.headers['set-cookie'])
+            self.assertEqual(first.post('/api/auth/register', json={}).status_code, 404)
+            self.assertEqual(second.get('/api/config').status_code, 200)
+            self.assertNotEqual(first.cookies['campus_demo'], second.cookies['campus_demo'])
+            state = first.get('/api/v3/state').json()
+            other_state = second.get('/api/v3/state').json()
+            self.assertNotEqual(state['runs'][0]['id'], other_state['runs'][0]['id'])
+            captain = {'x-campus-workspace': 'driver'}
+            response = first.post('/api/v3/commands', headers=captain, json={
+                'key': 'demo-isolation-availability',
+                'command': {'type': 'availability', 'driverId': 'prototype_driver', 'available': False},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertFalse(first.get('/api/v3/state', headers=captain).json()['drivers'][0]['available'])
+            self.assertTrue(second.get('/api/v3/state', headers=captain).json()['drivers'][0]['available'])
+            self.assertEqual(first.get('/api/v3/state').json()['runs'][0]['id'], state['runs'][0]['id'])

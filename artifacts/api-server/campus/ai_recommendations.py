@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from datetime import datetime, timedelta
 import threading
 import time
 from urllib.request import Request, urlopen
@@ -11,6 +12,7 @@ from pydantic import Field
 from .auth import Strict, verified_user
 from .database import connect
 from . import live, returns
+from .notifications import AMMAN
 
 router = APIRouter(prefix='/api/ai', tags=['AI ride recommendations'])
 MODEL = 'Qwen3-0.6B-Q4_K_M'
@@ -26,7 +28,17 @@ class Recommendation(Strict):
 
 
 def examples():
-    return [dict(id='example-private',mode='PRIVATE',pickup='2026-12-06T12:00:00+03:00',arrival='2026-12-06T12:27:00+03:00',fare=3200,driverName='Sample captain A',seatsAvailable=1,waitMinutes=0,distanceKm=11),dict(id='example-shared-soon',mode='SHARED',pickup='2026-12-06T12:15:00+03:00',arrival='2026-12-06T12:45:00+03:00',fare=2400,driverName='Sample captain B',seatsAvailable=2,waitMinutes=15,distanceKm=12),dict(id='example-shared-later',mode='SHARED',pickup='2026-12-06T13:00:00+03:00',arrival='2026-12-06T13:30:00+03:00',fare=2000,driverName='Sample captain C',seatsAvailable=1,waitMinutes=60,distanceKm=12)]
+    noon = (datetime.now(AMMAN) + timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
+    return [
+        dict(id=f'example-{slug}', mode=mode, pickup=(noon + timedelta(minutes=wait)).isoformat(),
+             arrival=(noon + timedelta(minutes=wait + duration)).isoformat(), fare=fare,
+             driverName=f'Sample captain {captain}', seatsAvailable=seats, waitMinutes=wait, distanceKm=distance)
+        for slug, mode, wait, duration, fare, captain, seats, distance in [
+            ('private', 'PRIVATE', 0, 27, 3200, 'A', 1, 11),
+            ('shared-soon', 'SHARED', 15, 30, 2400, 'B', 2, 12),
+            ('shared-later', 'SHARED', 60, 30, 2000, 'C', 1, 12),
+        ]
+    ]
 
 
 def fallback(choices, priority):
@@ -40,6 +52,11 @@ def infer(choices, priority):
     model=(os.getenv('CAMPUS_AI_MODEL') or MODEL)
     guidance={'cheapest':'Rank by lowest numeric coins first, most expensive last. Use wait_minutes only to break equal-price ties.', 'fastest':'Rank by earliest arrival time first, latest arrival last. Use coins to break equal-arrival ties.', 'balanced':'Prefer a meaningful fare saving with a short wait. Avoid a long wait for only a small saving. Compare cost, wait and arrival.'}[priority]
     payload={'model':model,'temperature':0,'max_tokens':96,'messages':[{'role':'system','content':'You are a campus travel advisor. '+guidance+' Return ONLY a JSON array of every candidate index, best first. Do not invent candidates or explain. The index labels identify candidates; their original order has no meaning.'},{'role':'user','content':json.dumps({'priority':priority,'candidates':data})}]}
+    if os.getenv('CAMPUS_AI_BINARY') and not os.getenv('CAMPUS_AI_URL'):
+        payload['response_format'] = {'type': 'json_schema', 'schema': {
+            'type': 'array', 'items': {'type': 'integer', 'minimum': 0, 'maximum': len(choices) - 1},
+            'minItems': len(choices), 'maxItems': len(choices),
+        }}
     fingerprint=hashlib.sha256(json.dumps([endpoint,payload],sort_keys=True).encode()).hexdigest()
     if not lock.acquire(timeout=1):
         raise TimeoutError('Model busy')

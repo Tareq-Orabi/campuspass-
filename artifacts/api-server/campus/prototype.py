@@ -2,6 +2,7 @@
 import os
 import time
 from datetime import datetime, timedelta
+from functools import lru_cache
 from psycopg.types.json import Jsonb
 from .auth import hasher
 from .database import connect
@@ -22,6 +23,11 @@ def quick_access():
     return [dict(label=a['label'], role=a['role'], email=a['email'], password=PASSWORD, name=a['name']) for a in ACCOUNTS] if enabled() else []
 
 
+@lru_cache(maxsize=1)
+def sample_password_hash():
+    return hasher.hash(PASSWORD)
+
+
 def bootstrap():
     if not enabled():
         return
@@ -34,7 +40,7 @@ def bootstrap():
             if conn.execute('SELECT id FROM campus_users WHERE id=%s',(account['id'],)).fetchone():
                 continue
             profile = {'plate':'PREVIEW 101','capacity':4} if account['role']=='driver' else {}
-            conn.execute('INSERT INTO campus_users(id,email,password_hash,name,role,verified,approved,profile,created_at) VALUES(%s,%s,%s,%s,%s,1,1,%s,%s)',(account['id'],account['email'],hasher.hash(PASSWORD),account['name'],account['role'],Jsonb(profile),time.time()))
+            conn.execute('INSERT INTO campus_users(id,email,password_hash,name,role,verified,approved,profile,created_at) VALUES(%s,%s,%s,%s,%s,1,1,%s,%s)',(account['id'],account['email'],sample_password_hash(),account['name'],account['role'],Jsonb(profile),time.time()))
     from .live import get_locked, save, plan_requests, quote, Quote
     from .auth import COLUMNS, user_dict
     from .notifications import AMMAN

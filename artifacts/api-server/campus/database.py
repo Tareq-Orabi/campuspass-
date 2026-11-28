@@ -3,10 +3,22 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
+
+sqlite_override = ContextVar('campus_sqlite_override', default=None)
+
+
+@contextmanager
+def at_sqlite_path(path):
+    token = sqlite_override.set(path)
+    try:
+        yield
+    finally:
+        sqlite_override.reset(token)
 
 
 def backend():
@@ -40,7 +52,7 @@ def connect(*, write=False):
             yield Connection(raw, True)
         return
     default = Path(__file__).resolve().parents[3] / (".campus-demo" if os.getenv("CAMPUS_MODE") == "sandbox" else ".campus-prototype" if os.getenv("CAMPUS_MODE") == "prototype" else ".campus-live") / "state.sqlite3"
-    path = Path(os.environ.get("CAMPUS_SQLITE_PATH", default))
+    path = sqlite_override.get() or Path(os.environ.get("CAMPUS_SQLITE_PATH", default))
     path.parent.mkdir(exist_ok=True, parents=True)
     raw = sqlite3.connect(path, timeout=10, detect_types=sqlite3.PARSE_DECLTYPES)
     try:

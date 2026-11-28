@@ -2,7 +2,7 @@
 
 The current default is the **prototype**, as requested. Open `/student`, `/driver`, or `/operations` directly. The always-visible **Student / Captain / Operations** navigation changes workspaces immediately. No login, logout, password, registration, or verification step is required. Each page loads its corresponding sample identity and persisted data.
 
-The prototype uses a separate `.campus-prototype/state.sqlite3` database and creates three clearly labelled sample identities, an outbound Private offer, a scheduled return, and 100 sample coins. Changes persist across restarts. It never sends real email or browser push messages and does not process real money.
+The local prototype uses a separate `.campus-prototype/state.sqlite3` database and creates three clearly labelled sample identities, an outbound Private offer, a scheduled return, and 100 sample coins. The public Railway demo gives each browser its own set of sample data for seven days. The prototype never sends real email or browser push messages and does not process real money.
 
 Set `CAMPUS_MODE=live` explicitly to use the optional real-account backend described below. Live mode starts empty, exposes no quick-access credentials, and requires email/provider configuration. The previous model-testing sandbox remains separate under `CAMPUS_MODE=sandbox`.
 
@@ -71,6 +71,12 @@ The domain, SMTP sender/provider credentials and running host must be supplied b
 
 For a separately hosted static frontend, prefer a reverse proxy for `/api` on that same origin. A different API subdomain on the same site can use `VITE_API_BASE_URL` and an explicit `CAMPUS_ALLOWED_ORIGINS`; avoid unrelated cross-site cookie setups. Never put SMTP, database or VAPID private keys in `VITE_*` variables.
 
+### Public Railway demo
+
+Use the repository root Dockerfile with its default `railway` target and `/api/health` as the health check. The service starts FastAPI on Railway's `PORT` and configures its public origin from `RAILWAY_PUBLIC_DOMAIN`. Build on Linux x86-64 to include the CPU-only Qwen model. The checkout contains the reproducible build instructions and checksums. The image build downloads the runtime and model weights.
+
+Run one replica. Mount a Railway volume at `/data` to retain demo SQLite files across deployments. The container initializes ownership of the mount and runs the API and model as the `campus` user. Without a volume, demo workspaces start fresh on redeploy. Demo roles can switch within a browser, and each browser only sees its own sample rides. Account creation and password endpoints are disabled on the public demo. Real accounts require the separate live stack with a durable database and providers.
+
 ## Delivery behavior and operations
 
 - Reminder jobs are inserted transactionally with booking changes and have unique event keys. Workers claim jobs with database locks and expiring leases; transient failures retry with backoff while the confirmation window is open.
@@ -83,6 +89,9 @@ For a separately hosted static frontend, prefer a reverse proxy for `/api` on th
 ## Validation
 
 ```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-live.txt
+.venv/bin/python -m pip install -r requirements-test.txt
 pnpm typecheck
 pnpm --filter @workspace/campus-pass test:v3
 pnpm --filter @workspace/campus-pass build
@@ -143,6 +152,6 @@ The `test:v3` command also runs journey presentation regressions (student owners
 
 ### Road directions and live captain location
 
-Set **CAMPUS_OSRM_URL** to a trusted OSRM car router covering the service area. The backend sends coordinates to that router. The no-login prototype may use the public demo only for the fixed sample journey and simulated approach. Select **Preview captain** on the map to see the road-based arrival estimate change.
+Set **CAMPUS_OSRM_URL** to a trusted OSRM car router covering the service area. The backend sends coordinates to that router. The fixed sample journey and simulated approach include recorded road directions from OSRM and OpenStreetMap so the presentation can draw its route without a live routing request. Select **Preview captain** on the map to see the road-based arrival estimate change.
 
 In live mode, the assigned, verified captain can select **Share my live location** from 30 minutes before an accepted ride. Sharing requires browser location permission and HTTPS on a phone. Keep the captain page open and active. Only the assigned captain, operations, and passengers with an active reserved seat can read the position. The app retains the latest position and expires it after 75 seconds without a fresh update. Sharing stops on request or when the ride is inactive. OSRM driving estimates exclude live traffic and time spent waiting at stops.
